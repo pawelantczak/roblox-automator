@@ -30,10 +30,17 @@ A lightweight Windows companion app that keeps your **Roblox** accounts online 2
 
 ## Getting Started
 
-1. Download **`Roblox-Automator-v....zip`** from the [Releases](../../releases) page and extract it.
+1. Download **`Roblox-Automator-Setup-v....exe`** (installer) or **`Roblox-Automator-v....zip`** (portable — extract all files to a folder first) from the [Releases](../../releases) page.
 2. Open one or more Roblox windows.
-3. Launch **`roblox-automator.exe`**.
+3. Launch **Roblox Automator** (`roblox-automator.exe`).
 4. Click **Start All** to begin monitoring and Anti-AFK protection.
+
+### First Run (Windows Security Prompt)
+If Windows Defender SmartScreen displays **"Windows protected your PC"** on first launch:
+1. Click **More info**.
+2. Click **Run anyway**.
+
+*(For the `.zip` version, make sure you extract the archive to a folder rather than running `roblox-automator.exe` directly from inside the zip preview.)*
 
 ### Tips
 - **Anti-AFK Interval**: Adjust the keep-alive interval (default: every `10` minutes) directly from the **Anti-AFK** card.
