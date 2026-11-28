@@ -10,7 +10,7 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 
 ### Added
 - `StorageService::resolve_data_dir` & `StorageService::log_path` (`src/storage.rs`, `src/engine/mod.rs`): added `.portable` marker detection next to the executable (portable mode stores `config.json` and `roblox-automator.jsonl` beside the binary; installed mode without `.portable` stores them under `%LOCALAPPDATA%\RobloxAutomator\`).
-- `installer/setup.iss` & `.github/workflows/build.yml`: added Inno Setup Windows installer (`Roblox-Automator-Setup-v<ver>.exe`, installing to `Program Files\Roblox Automator` with Start Menu & optional Desktop shortcuts) alongside the `.portable`-enabled `Roblox-Automator-v<ver>.zip`.
+- `installer/setup.iss` & `.github/workflows/build.yml`: added Inno Setup Windows installer (`Roblox-Automator-Setup-v<ver>.exe`, installing to `Program Files\Roblox Automator` with Start Menu & optional Desktop shortcuts) with SignPath signing + Authenticode verification when `SIGNPATH_ENABLED == 'true'`, alongside the `.portable`-enabled `Roblox-Automator-v<ver>.zip`.
 
 ### Fixed
 - `StorageService` (`src/storage.rs`): removed stale `.json.tmp` before writing, included the target path in `Failed to write temp config` errors, and automatically fell back to `%LOCALAPPDATA%\RobloxAutomator\config.json` in `save_config`/`load_config` if the portable/executable directory is not writable (e.g. `Program Files`, unextracted zip temp paths, or Controlled Folder Access).

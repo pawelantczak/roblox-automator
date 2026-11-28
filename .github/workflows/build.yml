@@ -148,6 +148,42 @@ jobs:
           iscc "/DAppVersion=$ver" "/DSourceExe=..\release-bin\roblox-automator.exe" installer\setup.iss
           Get-ChildItem release-dist
 
+      - name: Upload Unsigned Installer (SignPath)
+        id: upload_unsigned_setup
+        if: vars.SIGNPATH_ENABLED == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: roblox-automator-setup-unsigned-${{ needs.build_and_test.outputs.version }}
+          path: release-dist/Roblox-Automator-Setup-v*.exe
+          retention-days: 1
+
+      - name: Sign Installer Binary (SignPath)
+        if: vars.SIGNPATH_ENABLED == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.upload_unsigned_setup.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: release-dist-signed
+
+      - name: Verify & Stage Signed Installer
+        if: vars.SIGNPATH_ENABLED == 'true'
+        shell: pwsh
+        run: |
+          $signedSetup = Get-ChildItem -Path "release-dist-signed" -Filter "Roblox-Automator-Setup-v*.exe" | Select-Object -First 1
+          if (-not $signedSetup) {
+            throw "Expected signed installer in release-dist-signed/"
+          }
+          $sig = Get-AuthenticodeSignature -FilePath $signedSetup.FullName
+          Write-Host "Installer signature status: $($sig.Status) | Subject: $($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne 'Valid') {
+            throw "Installer Authenticode signature verification failed: $($sig.StatusMessage)"
+          }
+          Copy-Item $signedSetup.FullName -Destination "release-dist/$($signedSetup.Name)" -Force
+
       - name: Extract Release Notes from RELEASE_NOTES.md
         shell: pwsh
         run: |
