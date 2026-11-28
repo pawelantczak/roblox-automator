@@ -8,6 +8,16 @@ User-facing release notes for **Roblox Automator**. Each version section is publ
 
 ---
 
+## [0.6.0] - 2026-11-28
+
+### Added
+- **Windows Installer (`Setup.exe`) & Portable Mode**: Added a standard Windows installer that installs Roblox Automator to Program Files with Start Menu and optional Desktop shortcuts, alongside the portable `.zip` archive (which uses a `.portable` marker file to keep settings next to the executable).
+
+### Fixed
+- **Settings Save Fallback for Portable Users**: Fixed `"Failed to write temp config"` errors when running the `.zip` version from read-only or protected folders by automatically falling back to `%LOCALAPPDATA%\RobloxAutomator\`.
+
+---
+
 ## [0.5.0] - 2026-11-28
 
 ### Changed
@@ -100,6 +110,7 @@ User-facing release notes for **Roblox Automator**. Each version section is publ
 
 ### Removed
 - **System Tray Integration**: Removed the Windows system tray icon and minimize-to-tray behavior; closing the dashboard window now exits the application directly.
+
 
 
 
