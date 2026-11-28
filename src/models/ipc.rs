@@ -29,6 +29,11 @@ pub enum UiCommand {
     StopMacroPlayback,
     ClearMacro,
     SetMacroEnabled { enabled: bool },
+    SetInstanceKeepAliveOnly {
+        #[serde(rename = "instanceId")]
+        instance_id: u64,
+        enabled: bool,
+    },
 }
 
 impl UiCommand {
@@ -92,6 +97,15 @@ mod tests {
         assert_eq!(
             UiCommand::parse_and_validate(test_m).unwrap(),
             UiCommand::TestMacro { window_index: 0 }
+        );
+
+        let keep_alive = r#"{"type": "setInstanceKeepAliveOnly", "instanceId": 42, "enabled": true}"#;
+        assert_eq!(
+            UiCommand::parse_and_validate(keep_alive).unwrap(),
+            UiCommand::SetInstanceKeepAliveOnly {
+                instance_id: 42,
+                enabled: true
+            }
         );
 
         let unknown = r#"{"type": "execShell", "cmd": "whoami"}"#;

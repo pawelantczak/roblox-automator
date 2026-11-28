@@ -415,6 +415,18 @@
     }
 
     const grid = document.getElementById('cctvGrid');
+    if (!grid.dataset.modeBound) {
+      grid.dataset.modeBound = '1';
+      grid.addEventListener('click', (e) => {
+        const btn = e.target.closest('.card-mode-btn');
+        if (!btn) return;
+        const id = Number(btn.dataset.instanceId);
+        const currentlyKeepAlive = btn.dataset.keepAlive === 'true';
+        if (Number.isFinite(id)) {
+          sendCommand({ type: 'setInstanceKeepAliveOnly', instanceId: id, enabled: !currentlyKeepAlive });
+        }
+      });
+    }
     const count = data.instances ? data.instances.length : 0;
     const cols = count <= 1 ? 1 : (count <= 4 ? count : (count <= 6 || count === 9 ? 3 : 4));
     const rows = count > 0 ? Math.ceil(count / cols) : 1;
@@ -458,6 +470,10 @@
           : '';
 
         const thumbClass = inst.failureReason ? 'card-thumb has-error' : 'card-thumb';
+        const keepAlive = Boolean(inst.keepAliveOnly);
+        const modeTitle = keepAlive
+          ? 'Keep-Alive Only: Anti-AFK + Auto-Reconnect only (Smart Click & Macro skipped). Click to switch to Full.'
+          : 'Full automation: Anti-AFK, Reconnect, Smart Click & Macro enabled. Click to switch to Keep-Alive Only.';
 
         return `
           <div class="card ${cardClass}">
@@ -475,6 +491,7 @@
               ${errHtml}
             </div>
             <div class="card-footer mono">
+              <button type="button" class="card-mode-btn ${keepAlive ? 'keep-alive' : ''}" data-instance-id="${escapeHtml(inst.instanceId)}" data-keep-alive="${keepAlive}" title="${escapeHtml(modeTitle)}">${keepAlive ? 'AFK+Reconn' : 'Full'}</button>
               <span>${escapeHtml(cooldownTag)}</span>
               <span>Restarts: <strong style="color:#f1f5f9">${escapeHtml(inst.restarts ?? 0)}</strong></span>
             </div>

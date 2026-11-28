@@ -390,6 +390,41 @@ impl EngineWorker {
                 self.ui_dirty = true;
                 self.emit_snapshot(now);
             }
+            UiCommand::SetInstanceKeepAliveOnly {
+                instance_id,
+                enabled,
+            } => {
+                let win_pos = self
+                    .ordered_ids
+                    .iter()
+                    .position(|id| *id == instance_id)
+                    .map(|i| i + 1);
+                if let Some(tracker) = self.trackers.get_mut(&instance_id) {
+                    tracker.keep_alive_only = enabled;
+                    if enabled {
+                        tracker.pending_macro_replay_at = None;
+                        tracker.event_crop_base64 = None;
+                    }
+                    let label = win_pos
+                        .map(|n| format!("#{}", n))
+                        .unwrap_or_else(|| format!("PID {}", tracker.pid));
+                    self.logs.push(
+                        LogLevel::Action,
+                        Some(instance_id),
+                        format!(
+                            "Window {} mode set to {}.",
+                            label,
+                            if enabled {
+                                "Keep-Alive Only (Anti-AFK + Reconnect only)"
+                            } else {
+                                "Full automation"
+                            }
+                        ),
+                    );
+                    self.ui_dirty = true;
+                    self.emit_snapshot(now);
+                }
+            }
         }
     }
 }

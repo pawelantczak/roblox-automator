@@ -223,7 +223,8 @@ impl EngineWorker {
                                     tracker.restarts += 1;
                                     tracker.start_reconnect_cooldown(Instant::now(), cooldown);
                                     tracker.cached_ocr = None;
-                                    if self.config.macro_enabled
+                                    if !tracker.keep_alive_only
+                                        && self.config.macro_enabled
                                         && self.config.macro_replay_on_reconnect
                                         && !self.config.macro_steps.is_empty()
                                     {
@@ -264,31 +265,44 @@ impl EngineWorker {
             }
 
             // 2. Healthy state & optional post-reconnect macro / event navigation
-            let run_reconnect_macro = if let Some(tracker) = self.trackers.get_mut(&win.instance_id) {
-                tracker.reconnect_crop_base64 = None;
-                if let Some(due) = tracker.pending_macro_replay_at {
-                    if Instant::now() >= due {
+            let (keep_alive_only, run_reconnect_macro) =
+                if let Some(tracker) = self.trackers.get_mut(&win.instance_id) {
+                    tracker.reconnect_crop_base64 = None;
+                    let due_macro = if tracker.keep_alive_only {
                         tracker.pending_macro_replay_at = None;
-                        true
+                        false
+                    } else if let Some(due) = tracker.pending_macro_replay_at {
+                        if Instant::now() >= due {
+                            tracker.pending_macro_replay_at = None;
+                            true
+                        } else {
+                            false
+                        }
                     } else {
                         false
-                    }
+                    };
+                    (tracker.keep_alive_only, due_macro)
                 } else {
-                    false
-                }
-            } else {
-                false
-            };
+                    (false, false)
+                };
 
-            if run_reconnect_macro
+            if !keep_alive_only
+                && run_reconnect_macro
                 && self.config.macro_enabled
                 && self.config.macro_replay_on_reconnect
                 && !self.config.macro_steps.is_empty()
             {
                 self.replay_macro_for_window(&win, win_num, "reconnect");
             }
-            let mut event_status = self.config.ui_strings.status_healthy.clone();
-            if self.config.auto_teleport_to_event && !self.config.event_target_keywords.is_empty() {
+            let mut event_status = if keep_alive_only {
+                "Keep-Alive".to_string()
+            } else {
+                self.config.ui_strings.status_healthy.clone()
+            };
+            if !keep_alive_only
+                && self.config.auto_teleport_to_event
+                && !self.config.event_target_keywords.is_empty()
+            {
                 if let Some(tracker) = self.trackers.get_mut(&win.instance_id) {
                     tracker.transition_to(InstanceState::Navigating, None, now);
                 }
@@ -440,7 +454,8 @@ impl EngineWorker {
             }
 
             if let Some(tracker) = self.trackers.get_mut(&win.instance_id) {
-                if !self.config.auto_teleport_to_event
+                if keep_alive_only
+                    || !self.config.auto_teleport_to_event
                     || self.config.event_target_keywords.is_empty()
                 {
                     tracker.event_crop_base64 = None;

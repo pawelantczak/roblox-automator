@@ -42,7 +42,7 @@ impl IconTracer {
             return None;
         }
 
-        let dark_cutoff = 48;
+        let dark_cutoff = crate::engine::constants::DARK_STROKE_LUMA_CUTOFF;
         let mut dark_points: Vec<(i32, i32)> = Vec::new();
         let mut col_dark_counts = vec![0i32; roi_w_int as usize];
         let mut row_dark_counts = vec![0i32; roi_h_int as usize];

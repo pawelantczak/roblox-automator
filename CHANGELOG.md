@@ -8,6 +8,9 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 
 ## [Unreleased]
 
+### Added
+- Per-window **Keep-Alive Only** mode (`InstanceTracker.keep_alive_only`, `InstanceCard.keep_alive_only`, `UiCommand::SetInstanceKeepAliveOnly`, `.card-mode-btn` in `resources/app.js` / `resources/styles.css`): allows individual Roblox windows (e.g. Trading Plaza accounts) to keep Anti-AFK and Auto-Reconnect active while skipping Smart Click and post-reconnect/post-event macro replay.
+
 ---
 
 ## [0.6.0] - 2026-11-28

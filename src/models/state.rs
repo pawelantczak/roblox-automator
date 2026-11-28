@@ -170,6 +170,7 @@ pub struct InstanceCard {
     pub event_status: String,
     pub restarts: u32,
     pub ocr_failures: u32,
+    pub keep_alive_only: bool,
     pub screenshot_base64: Option<String>,
     pub event_crop_base64: Option<String>,
     pub reconnect_crop_base64: Option<String>,

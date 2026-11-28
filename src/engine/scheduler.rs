@@ -23,6 +23,7 @@ pub struct InstanceTracker {
     pub restarts: u32,
     pub ocr_failures: u32,
     pub event_status: String,
+    pub keep_alive_only: bool,
 }
 
 impl InstanceTracker {
@@ -46,6 +47,7 @@ impl InstanceTracker {
             restarts: 0,
             ocr_failures: 0,
             event_status: "Standby".to_string(),
+            keep_alive_only: false,
         }
     }
 

@@ -145,6 +145,7 @@ impl EngineWorker {
                     event_status: t.event_status.clone(),
                     restarts: t.restarts,
                     ocr_failures: t.ocr_failures,
+                    keep_alive_only: t.keep_alive_only,
                     screenshot_base64: t.cached_thumbnail.clone(),
                     event_crop_base64: t.event_crop_base64.clone(),
                     reconnect_crop_base64: t.reconnect_crop_base64.clone(),

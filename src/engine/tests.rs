@@ -1,6 +1,11 @@
 use super::*;
-use crate::models::{CapturedFrame, DetectedText, MacroStep, NormalizedPoint, NormalizedRect};
-use std::sync::Mutex;
+use crate::engine::classifier::Classifier;
+use crate::models::{
+    CapturedFrame, DetectedText, FailureReason, InstanceState, MacroStep, NormalizedPoint,
+    NormalizedRect, UiEvent,
+};
+use crate::window::RobloxWindowInfo;
+use std::sync::{mpsc, Mutex};
 use windows::Win32::Foundation::HWND;
 
 struct MockWindowSvc {
@@ -377,6 +382,65 @@ fn test_worker_commands_config_logging_redaction_and_export() {
     }).expect("should emit LogsJsonlExported");
     assert!(exported.contains("\"hasVipServerUrl\":true"));
     assert!(!exported.contains("secret"));
+}
+
+#[test]
+fn test_worker_keep_alive_only_skips_event_and_macro_but_allows_reconnect_and_afk() {
+    let mut cfg = Config::default();
+    cfg.auto_teleport_to_event = true;
+    cfg.event_target_keywords = vec!["turkey hunt".to_string()];
+    cfg.macro_enabled = true;
+    cfg.macro_replay_on_reconnect = true;
+    cfg.macro_replay_on_event = true;
+    cfg.macro_steps = vec![MacroStep::Key {
+        vk: 0x20,
+        scan_code: 0x39,
+        extended: false,
+        down: true,
+        delay_ms: 10,
+    }];
+
+    let sidebar_item = DetectedText {
+        text: "Turkey Hunt".to_string(),
+        bounding_box: NormalizedRect::new(0.06, 0.66, 0.14, 0.70),
+        target_point: Some(NormalizedPoint { x: 0.10, y: 0.62 }),
+        whole_icon_box: None,
+        word_boxes: vec![],
+    };
+    let input_svc = Arc::new(MockInputSvc::new());
+    let ui_sink = Arc::new(MockUiSink {
+        events: Mutex::new(Vec::new()),
+    });
+    let (_tx, rx) = mpsc::sync_channel(4);
+    let mut worker = EngineWorker::new(
+        cfg,
+        Arc::new(MockWindowSvc { windows: vec![mock_win(505)] }),
+        Arc::new(MockCaptureSvc { frame: CapturedFrame::new(4, 4, vec![255; 64]) }),
+        Arc::new(MockOcrSvc::with_sidebar(vec![sidebar_item])),
+        input_svc.clone(),
+        ui_sink,
+        Arc::new(AtomicBool::new(true)),
+        Arc::new(AtomicBool::new(false)),
+        rx,
+    );
+
+    // Discover window first, then mark it Keep-Alive Only
+    worker.discover_and_sync_windows(Instant::now(), true);
+    worker.handle_command(UiCommand::SetInstanceKeepAliveOnly {
+        instance_id: 505,
+        enabled: true,
+    });
+    assert!(worker.trackers.get(&505).unwrap().keep_alive_only);
+
+    // Monitoring cycle must skip Smart Click and Macro replay
+    worker.run_monitoring_cycle(Instant::now());
+    assert_eq!(input_svc.clicks.lock().unwrap().len(), 0);
+    assert_eq!(input_svc.macro_plays.load(Ordering::SeqCst), 0);
+    assert_eq!(worker.trackers.get(&505).unwrap().event_status, "Keep-Alive");
+
+    // Anti-AFK jump still works on Keep-Alive Only windows
+    worker.handle_command(UiCommand::TriggerTestJump);
+    assert_eq!(input_svc.jumps.load(Ordering::SeqCst), 1);
 }
 
 #[test]
