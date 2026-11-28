@@ -18,7 +18,8 @@ Roblox Automator is a high-performance native Windows automation and monitoring 
   - `src/engine/`: Dedicated worker thread (`EngineController` / `EngineWorker`), data-driven `InstanceTracker` state machine & deadlines (`scheduler.rs`), `Classifier` (`classifier.rs`), and `IconTracer` (`tracer.rs`) with bounded command channels and frame-hash caching.
   - `src/ui/`: Main-thread UI layer (`run_app`) and hardened `WebViewManager` (`webview.rs`) with local bundled assets, CSP, disabled remote navigation/release devtools, and WebView2 runtime check.
   - `src/power.rs`: Windows system power execution state (`SetThreadExecutionState`) display sleep and auto-lock prevention.
-  - `src/storage.rs`: Atomic JSON configuration (`config.json`) writes and versioned schema migration.
+  - `src/storage.rs`: Atomic JSON configuration (`config.json`) writes, versioned schema migration, and `.portable` vs `%LOCALAPPDATA%\RobloxAutomator\` data-directory resolution (`resolve_data_dir`, `config_path`, `log_path`).
+  - `installer/setup.iss`: Inno Setup script building `Roblox-Automator-Setup-v<ver>.exe` (`Program Files\Roblox Automator` + Start Menu/Desktop shortcuts + uninstaller).
   - `src/main.rs`: Pure startup and composition root (WebView2 runtime check, RAII Win32 Named Mutex guard, config loading, and UI launch).
   - `resources/`: Locally bundled `index.html`, `styles.css`, and `app.js` with strict Content Security Policy and typed IPC bridging (zero CDN dependencies).
   - `README.md` & `docs/images/`: End-user documentation and README screenshots (kept strictly separate from bundled `resources/`).

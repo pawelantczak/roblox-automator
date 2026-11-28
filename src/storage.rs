@@ -6,8 +6,40 @@ use crate::models::Config;
 pub struct StorageService;
 
 impl StorageService {
+    pub fn resolve_data_dir(exe_dir: Option<&Path>, local_app_data: Option<&str>) -> PathBuf {
+        if let Some(dir) = exe_dir {
+            if dir.join(".portable").exists() {
+                return dir.to_path_buf();
+            }
+        }
+        if let Some(app_data) = local_app_data {
+            let trimmed = app_data.trim();
+            if !trimmed.is_empty() {
+                return PathBuf::from(trimmed).join("RobloxAutomator");
+            }
+        }
+        exe_dir
+            .map(|d| d.to_path_buf())
+            .unwrap_or_else(|| PathBuf::from("."))
+    }
+
+    pub fn data_dir() -> PathBuf {
+        let exe_dir = std::env::current_exe()
+            .ok()
+            .and_then(|p| p.parent().map(|d| d.to_path_buf()));
+        let local_app_data = std::env::var("LOCALAPPDATA").ok();
+        let dir = Self::resolve_data_dir(exe_dir.as_deref(), local_app_data.as_deref());
+        let _ = fs::create_dir_all(&dir);
+        dir
+    }
+
     pub fn config_path() -> PathBuf {
-        PathBuf::from("config.json")
+        Self::data_dir().join("config.json")
+    }
+
+    #[cfg_attr(test, allow(dead_code))]
+    pub fn log_path() -> PathBuf {
+        Self::data_dir().join("roblox-automator.jsonl")
     }
 
     pub fn load_config() -> Config {
@@ -36,6 +68,12 @@ impl StorageService {
 
     /// Writes configuration atomically via a temporary file + rename.
     pub fn save_to_path(path: &Path, config: &Config) -> Result<(), String> {
+        if let Some(parent) = path.parent() {
+            if !parent.as_os_str().is_empty() {
+                fs::create_dir_all(parent)
+                    .map_err(|e| format!("Failed to create config directory: {}", e))?;
+            }
+        }
         let json = serde_json::to_string_pretty(config)
             .map_err(|e| format!("Failed to serialize config: {}", e))?;
 
@@ -89,6 +127,38 @@ mod tests {
         assert_eq!(loaded, Config::default());
         assert!(cfg_path.exists());
         assert!(!tmp_path.exists(), "temp file should be renamed away");
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_resolve_data_dir_portable_vs_installed() {
+        let dir = std::env::temp_dir().join("roblox_watcher_portable_mode_test");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+
+        // Without .portable marker -> uses LOCALAPPDATA\RobloxAutomator
+        let installed = StorageService::resolve_data_dir(
+            Some(&dir),
+            Some(r"C:\Users\Test\AppData\Local"),
+        );
+        assert_eq!(
+            installed,
+            PathBuf::from(r"C:\Users\Test\AppData\Local").join("RobloxAutomator")
+        );
+
+        // With .portable marker -> uses exe directory
+        fs::write(dir.join(".portable"), b"").unwrap();
+        let portable = StorageService::resolve_data_dir(
+            Some(&dir),
+            Some(r"C:\Users\Test\AppData\Local"),
+        );
+        assert_eq!(portable, dir);
+
+        // Without LOCALAPPDATA and without .portable -> falls back to exe dir
+        let _ = fs::remove_file(dir.join(".portable"));
+        let fallback = StorageService::resolve_data_dir(Some(&dir), None);
+        assert_eq!(fallback, dir);
 
         let _ = fs::remove_dir_all(&dir);
     }

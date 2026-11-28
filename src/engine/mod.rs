@@ -144,7 +144,7 @@ impl EngineWorker {
         #[cfg(not(test))]
         let mut logs = BoundedLogQueue::new_with_file(
             200,
-            std::path::PathBuf::from("roblox-automator.jsonl"),
+            crate::storage::StorageService::log_path(),
         );
         #[cfg(test)]
         let mut logs = BoundedLogQueue::new(200);

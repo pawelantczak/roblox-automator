@@ -8,6 +8,10 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 
 ## [Unreleased]
 
+### Added
+- `StorageService::resolve_data_dir` & `StorageService::log_path` (`src/storage.rs`, `src/engine/mod.rs`): added `.portable` marker detection next to the executable (portable mode stores `config.json` and `roblox-automator.jsonl` beside the binary; installed mode without `.portable` stores them under `%LOCALAPPDATA%\RobloxAutomator\`).
+- `installer/setup.iss` & `.github/workflows/build.yml`: added Inno Setup Windows installer (`Roblox-Automator-Setup-v<ver>.exe`, installing to `Program Files\Roblox Automator` with Start Menu & optional Desktop shortcuts) alongside the `.portable`-enabled `Roblox-Automator-v<ver>.zip`.
+
 ### Changed
 - `.github/workflows/build.yml`: split pipeline into a least-privilege `build_and_test` job (`permissions: contents: read`) and a tag-gated `sign_and_release` job (`needs: build_and_test`, `permissions: contents: write`) for SignPath signing, Authenticode verification, zip packaging, and GitHub Release publishing.
 

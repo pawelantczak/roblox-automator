@@ -68,8 +68,11 @@ jobs:
         run: |
           $ver = "${{ steps.get_version.outputs.version }}"
           $zipName = "Roblox-Automator-v$ver.zip"
-          Compress-Archive -Path target/release/roblox-automator.exe -DestinationPath $zipName -Force
-          Write-Host "Created CI archive: $zipName"
+          New-Item -ItemType Directory -Force -Path ci-pkg | Out-Null
+          Copy-Item target/release/roblox-automator.exe -Destination ci-pkg/roblox-automator.exe
+          New-Item -ItemType File -Force -Path ci-pkg/.portable | Out-Null
+          Compress-Archive -Path ci-pkg/roblox-automator.exe, ci-pkg/.portable -DestinationPath $zipName -Force
+          Write-Host "Created portable CI archive: $zipName"
 
       - name: Upload CI Zip Artifact
         if: "!startsWith(github.ref, 'refs/tags/v')"
@@ -89,11 +92,12 @@ jobs:
       contents: write
 
     steps:
-      - name: Checkout RELEASE_NOTES.md
+      - name: Checkout Release Files
         uses: actions/checkout@v4
         with:
           sparse-checkout: |
             RELEASE_NOTES.md
+            installer
 
       - name: Sign Release Binary (SignPath)
         if: vars.SIGNPATH_ENABLED == 'true'
@@ -128,13 +132,21 @@ jobs:
           name: roblox-automator-exe-${{ needs.build_and_test.outputs.version }}
           path: release-bin
 
-      - name: Package Release Archive
+      - name: Package Portable Release Archive
         shell: pwsh
         run: |
           $ver = "${{ needs.build_and_test.outputs.version }}"
           $zipName = "Roblox-Automator-v$ver.zip"
-          Compress-Archive -Path release-bin/roblox-automator.exe -DestinationPath $zipName -Force
-          Write-Host "Created release archive: $zipName"
+          New-Item -ItemType File -Force -Path release-bin/.portable | Out-Null
+          Compress-Archive -Path release-bin/roblox-automator.exe, release-bin/.portable -DestinationPath $zipName -Force
+          Write-Host "Created portable release archive: $zipName"
+
+      - name: Build Windows Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $ver = "${{ needs.build_and_test.outputs.version }}".TrimStart('v')
+          iscc "/DAppVersion=$ver" "/DSourceExe=..\release-bin\roblox-automator.exe" installer\setup.iss
+          Get-ChildItem release-dist
 
       - name: Extract Release Notes from RELEASE_NOTES.md
         shell: pwsh
@@ -165,3 +177,4 @@ jobs:
           generate_release_notes: true
           files: |
             Roblox-Automator-v*.zip
+            release-dist/Roblox-Automator-Setup-v*.exe
