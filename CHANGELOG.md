@@ -8,6 +8,10 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 
 ## [Unreleased]
 
+---
+
+## [0.7.0] - 2026-11-28
+
 ### Added
 - Per-window **Keep-Alive Only** mode (`InstanceTracker.keep_alive_only`, `InstanceCard.keep_alive_only`, `UiCommand::SetInstanceKeepAliveOnly`, `.card-mode-btn` in `resources/app.js` / `resources/styles.css`): allows individual Roblox windows (e.g. Trading Plaza accounts) to keep Anti-AFK and Auto-Reconnect active while skipping Smart Click and post-reconnect/post-event macro replay.
 
@@ -131,6 +135,7 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 - `Classifier::find_event_target` & `IconTracer` (`src/engine/classifier.rs`, `src/engine/tracer.rs`, `src/ocr/mod.rs`):
   - Isolated matched keyword `word_boxes`, added bottom-up row-gap isolation in `IconTracer`, capped sidebar upscale at `2200px`, added luminance thresholding (`lum >= 180`) in `scan_left_sidebar_high_contrast`, and added fuzzy sliding-window matching (`edit_distance <= 2`).
 - Coordinate mapping in `src/engine/mod.rs` and `Win32CaptureService` (`src/capture/mod.rs`) for window-relative click dispatch and aspect-ratio preserved thumbnails.
+
 
 
 

@@ -8,6 +8,13 @@ User-facing release notes for **Roblox Automator**. Each version section is publ
 
 ---
 
+## [0.7.0] - 2026-11-28
+
+### Added
+- **Per-Window Keep-Alive Only Mode (`AFK+Reconn`)**: Added a quick toggle button (`Full` / `AFK+Reconn`) below each Roblox window preview so you can keep specific accounts (such as Trading Plaza booth accounts) protected with Anti-AFK and Auto-Reconnect while skipping Smart Click and macro replay.
+
+---
+
 ## [0.6.0] - 2026-11-28
 
 ### Added
@@ -110,6 +117,7 @@ User-facing release notes for **Roblox Automator**. Each version section is publ
 
 ### Removed
 - **System Tray Integration**: Removed the Windows system tray icon and minimize-to-tray behavior; closing the dashboard window now exits the application directly.
+
 
 
 
