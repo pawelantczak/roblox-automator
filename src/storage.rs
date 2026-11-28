@@ -23,6 +23,14 @@ impl StorageService {
             .unwrap_or_else(|| PathBuf::from("."))
     }
 
+    pub fn app_data_dir() -> Option<PathBuf> {
+        std::env::var("LOCALAPPDATA")
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .map(|s| PathBuf::from(s).join("RobloxAutomator"))
+    }
+
     pub fn data_dir() -> PathBuf {
         let exe_dir = std::env::current_exe()
             .ok()
@@ -43,7 +51,17 @@ impl StorageService {
     }
 
     pub fn load_config() -> Config {
-        Self::load_from_path(&Self::config_path())
+        let primary = Self::config_path();
+        if primary.exists() {
+            return Self::load_from_path(&primary);
+        }
+        if let Some(fallback_dir) = Self::app_data_dir() {
+            let fallback = fallback_dir.join("config.json");
+            if fallback != primary && fallback.exists() {
+                return Self::load_from_path(&fallback);
+            }
+        }
+        Self::load_from_path(&primary)
     }
 
     pub fn load_from_path(path: &Path) -> Config {
@@ -63,7 +81,19 @@ impl StorageService {
     }
 
     pub fn save_config(config: &Config) -> Result<(), String> {
-        Self::save_to_path(&Self::config_path(), config)
+        let primary = Self::config_path();
+        match Self::save_to_path(&primary, config) {
+            Ok(()) => Ok(()),
+            Err(primary_err) => {
+                if let Some(fallback_dir) = Self::app_data_dir() {
+                    let fallback = fallback_dir.join("config.json");
+                    if fallback != primary {
+                        return Self::save_to_path(&fallback, config);
+                    }
+                }
+                Err(primary_err)
+            }
+        }
     }
 
     /// Writes configuration atomically via a temporary file + rename.
@@ -71,14 +101,16 @@ impl StorageService {
         if let Some(parent) = path.parent() {
             if !parent.as_os_str().is_empty() {
                 fs::create_dir_all(parent)
-                    .map_err(|e| format!("Failed to create config directory: {}", e))?;
+                    .map_err(|e| format!("Failed to create config directory ({}): {}", parent.display(), e))?;
             }
         }
         let json = serde_json::to_string_pretty(config)
             .map_err(|e| format!("Failed to serialize config: {}", e))?;
 
         let tmp_path = path.with_extension("json.tmp");
-        fs::write(&tmp_path, json).map_err(|e| format!("Failed to write temp config: {}", e))?;
+        let _ = fs::remove_file(&tmp_path);
+        fs::write(&tmp_path, json)
+            .map_err(|e| format!("Failed to write temp config ({}): {}", tmp_path.display(), e))?;
 
         if path.exists() {
             // On Windows, fs::rename can fail if destination exists on older filesystems; remove first or replace

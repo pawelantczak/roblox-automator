@@ -12,6 +12,9 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 - `StorageService::resolve_data_dir` & `StorageService::log_path` (`src/storage.rs`, `src/engine/mod.rs`): added `.portable` marker detection next to the executable (portable mode stores `config.json` and `roblox-automator.jsonl` beside the binary; installed mode without `.portable` stores them under `%LOCALAPPDATA%\RobloxAutomator\`).
 - `installer/setup.iss` & `.github/workflows/build.yml`: added Inno Setup Windows installer (`Roblox-Automator-Setup-v<ver>.exe`, installing to `Program Files\Roblox Automator` with Start Menu & optional Desktop shortcuts) alongside the `.portable`-enabled `Roblox-Automator-v<ver>.zip`.
 
+### Fixed
+- `StorageService` (`src/storage.rs`): removed stale `.json.tmp` before writing, included the target path in `Failed to write temp config` errors, and automatically fell back to `%LOCALAPPDATA%\RobloxAutomator\config.json` in `save_config`/`load_config` if the portable/executable directory is not writable (e.g. `Program Files`, unextracted zip temp paths, or Controlled Folder Access).
+
 ### Changed
 - `.github/workflows/build.yml`: split pipeline into a least-privilege `build_and_test` job (`permissions: contents: read`) and a tag-gated `sign_and_release` job (`needs: build_and_test`, `permissions: contents: write`) for SignPath signing, Authenticode verification, zip packaging, and GitHub Release publishing.
 
@@ -44,7 +47,8 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 ### Added
 - `.github/workflows/build.yml`: added optional SignPath code-signing pipeline (`signpath/github-action-submit-signing-request@v3`, gated by `refs/tags/v*` and `vars.SIGNPATH_ENABLED == 'true'`) plus `Get-AuthenticodeSignature` verification before packaging `Roblox-Automator-v<ver>.zip`.
 
-### Changed
+### Fixed
+- `StorageService` (`src/storage.rs`): removed stale `.json.tmp` before writing, included the target path in `Failed to write temp config` errors, and automatically fell back to `%LOCALAPPDATA%\RobloxAutomator\config.json` in `save_config`/`load_config` if the portable/executable directory is not writable (e.g. `Program Files`, unextracted zip temp paths, or Controlled Folder Access).
 - `.github/workflows/build.yml`: packaged `roblox-automator.exe` directly at the root of `Roblox-Automator-v<ver>.zip` instead of nesting it inside a `Roblox-Automator-v<ver>/` subfolder.
 
 ---
@@ -71,7 +75,8 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
   - `InputAutomation::play_macro` (`src/input/mod.rs`), async `TestMacro` / `StopMacroPlayback` playback (`src/models/ipc.rs`, `src/models/state.rs`, `src/engine/mod.rs`), `WindowDiscovery::resize_window_in_place` (`src/window/mod.rs`), and `EngineWorker` post-reconnect / post-event macro replay triggers (`src/engine/mod.rs`, `src/engine/scheduler.rs`), wired to `resources/app.js` (with `#macroClearBtn` switching to a red stop square `■` during playback).
 - `UIStateSnapshot.app_version` (`src/models/state.rs`, `src/engine/mod.rs` via `CARGO_PKG_VERSION`), `.app-footer` (`resources/index.html`, `resources/styles.css`, `resources/app.js`), and `with_navigation_handler` browser launch for `https://ps99clan.xyz` (`src/ui/webview.rs`).
 
-### Changed
+### Fixed
+- `StorageService` (`src/storage.rs`): removed stale `.json.tmp` before writing, included the target path in `Failed to write temp config` errors, and automatically fell back to `%LOCALAPPDATA%\RobloxAutomator\config.json` in `save_config`/`load_config` if the portable/executable directory is not writable (e.g. `Program Files`, unextracted zip temp paths, or Controlled Folder Access).
 - Replaced `resources/app_icon.png` (`256×256` PNG) with a simplified, full-bleed **Roblox Automator** icon (bold cyan 8-tooth gear around the tilted Roblox square, no white outer border, sized well within WebView2's `NavigateToString` 2 MB HTML limit).
 - Highlighted all user-initiated UI commands (`SaveConfig`, `SetAntiAfkInterval`, `SetScanInterval`, `SetEventTracking`, `ExportLogsJsonl`, `ClearMacro`, `SetMacroEnabled`) with `LogLevel::Action` in `src/engine/mod.rs`.
 - Renamed application/package from `roblox-watcher` (`Roblox Watcher`) to `roblox-automator` (`Roblox Automator`) across `Cargo.toml`, `src/main.rs` (`Global\RobloxAutomator_Mutex`), `src/models/config.rs`, `src/models/ipc.rs` (`StartAutomator` / `StopAutomator`), `src/engine/mod.rs`, `src/input/recorder.rs`, `resources/`, `README.md`, `GEMINI.md`, and `.github/workflows/build.yml`.
@@ -101,7 +106,8 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 - WebView2 runtime check (`src/ui/webview.rs`), offline bundled assets (`resources/index.html`, `resources/styles.css`, `resources/app.js`) with strict CSP, and `OcrProvider` multi-language reconnect phrase matching (`src/engine/classifier.rs`, `src/models/config.rs`).
 - `Win32InputService` (`src/input/mod.rs`) hardware scancode `0x0039` spacebar dispatch with `PostMessage` dual-dispatch, 140ms hold / 150ms post-jump dwell, and foreground verification.
 
-### Changed
+### Fixed
+- `StorageService` (`src/storage.rs`): removed stale `.json.tmp` before writing, included the target path in `Failed to write temp config` errors, and automatically fell back to `%LOCALAPPDATA%\RobloxAutomator\config.json` in `save_config`/`load_config` if the portable/executable directory is not writable (e.g. `Program Files`, unextracted zip temp paths, or Controlled Folder Access).
 - `EngineWorker::capture_idle_thumbnails` (`src/engine/mod.rs`): captures initial thumbnails on startup (`force_refresh = false`) and refreshes changed frames every `10s` while idle (`force_refresh = true`, skipping unchanged `frame_hash`).
 - Balanced preview grid & fixed window geometry (`resources/app.js`, `resources/styles.css`, `src/ui/mod.rs`):
   - Dynamic `--grid-cols` (`1–4` → `N`, `5–6` or `9` → `3`, `7–8`/`10+` → `4`) and `data-rows` with row-aware `.card-thumb` `max-height` (`165px` / `120px` / `105px`).
