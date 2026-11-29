@@ -444,6 +444,102 @@ fn test_worker_keep_alive_only_skips_event_and_macro_but_allows_reconnect_and_af
 }
 
 #[test]
+fn test_uniform_resize_only_runs_when_macro_enabled_with_steps_and_not_keep_alive_only() {
+    use std::sync::atomic::AtomicUsize;
+
+    struct ResizeTrackingWindowSvc {
+        windows: Vec<RobloxWindowInfo>,
+        resizes: Arc<AtomicUsize>,
+    }
+    impl WindowDiscovery for ResizeTrackingWindowSvc {
+        fn discover_windows(
+            &self,
+            _process_names: &[String],
+            _fallback_title: &str,
+        ) -> Vec<RobloxWindowInfo> {
+            self.windows.clone()
+        }
+        fn is_window_alive(&self, _hwnd: HWND) -> bool {
+            true
+        }
+        fn activate_window(&self, _hwnd: HWND) -> Result<(), String> {
+            Ok(())
+        }
+        fn resize_window_in_place(&self, _hwnd: HWND, _w: i32, _h: i32) -> Result<(), String> {
+            self.resizes.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        }
+    }
+
+    let mut win = mock_win(707);
+    win.window_width = 1280;
+    win.window_height = 720;
+    let resizes = Arc::new(AtomicUsize::new(0));
+    let win_svc = Arc::new(ResizeTrackingWindowSvc {
+        windows: vec![win],
+        resizes: resizes.clone(),
+    });
+    let input_svc = Arc::new(MockInputSvc::new());
+    let ui_sink = Arc::new(MockUiSink {
+        events: Mutex::new(Vec::new()),
+    });
+    let (_tx, rx) = mpsc::sync_channel(4);
+
+    let mut cfg = Config::default();
+    cfg.uniform_window_size = true;
+    cfg.uniform_window_width = 800;
+    cfg.uniform_window_height = 600;
+    cfg.macro_enabled = false;
+    cfg.macro_steps = Vec::new();
+
+    let mut worker = EngineWorker::new(
+        cfg,
+        win_svc,
+        Arc::new(MockCaptureSvc {
+            frame: CapturedFrame::new(4, 4, vec![255; 64]),
+        }),
+        Arc::new(MockOcrSvc::with_sidebar(vec![])),
+        input_svc,
+        ui_sink,
+        Arc::new(AtomicBool::new(true)),
+        Arc::new(AtomicBool::new(false)),
+        rx,
+    );
+
+    // 1. macro_enabled = false, macro_steps = [] -> must NOT resize
+    worker.discover_and_sync_windows(Instant::now(), true);
+    assert_eq!(resizes.load(Ordering::SeqCst), 0);
+
+    // 2. macro_enabled = true, but macro_steps = [] -> must NOT resize
+    worker.config.macro_enabled = true;
+    worker.discover_and_sync_windows(Instant::now(), true);
+    assert_eq!(resizes.load(Ordering::SeqCst), 0);
+
+    // 3. macro_enabled = true, macro_steps non-empty, keep_alive_only = true -> must NOT resize
+    worker.config.macro_steps = vec![MacroStep::Key {
+        vk: 0x20,
+        scan_code: 0x39,
+        extended: false,
+        down: true,
+        delay_ms: 50,
+    }];
+    worker.handle_command(UiCommand::SetInstanceKeepAliveOnly {
+        instance_id: 707,
+        enabled: true,
+    });
+    worker.discover_and_sync_windows(Instant::now(), true);
+    assert_eq!(resizes.load(Ordering::SeqCst), 0);
+
+    // 4. macro_enabled = true, macro_steps non-empty, keep_alive_only = false -> MUST resize
+    worker.handle_command(UiCommand::SetInstanceKeepAliveOnly {
+        instance_id: 707,
+        enabled: false,
+    });
+    worker.discover_and_sync_windows(Instant::now(), true);
+    assert_eq!(resizes.load(Ordering::SeqCst), 1);
+}
+
+#[test]
 #[ignore = "Multi-stage live diagnostic test against open Roblox windows (run on interactive desktop)"]
 fn test_multistage_live_event_pipeline() {
     use crate::capture::Win32CaptureService;

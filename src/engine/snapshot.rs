@@ -32,9 +32,6 @@ impl EngineWorker {
 
         for (idx, win) in windows.iter().enumerate() {
             let win_num = idx + 1;
-            if running {
-                self.ensure_uniform_window_size(win);
-            }
             self.ordered_ids.push(win.instance_id);
             let tracker = self.trackers.entry(win.instance_id).or_insert_with(|| {
                 self.ui_dirty = true;
@@ -61,6 +58,15 @@ impl EngineWorker {
                 tracker.ensure_afk_deadline(now, self.config.anti_afk_enabled, afk_interval);
             } else {
                 tracker.enter_idle(now, standby);
+            }
+
+            let keep_alive_only = tracker.keep_alive_only;
+            if running
+                && self.config.macro_enabled
+                && !self.config.macro_steps.is_empty()
+                && !keep_alive_only
+            {
+                self.ensure_uniform_window_size(win);
             }
         }
 

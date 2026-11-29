@@ -8,6 +8,9 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 
 ## [Unreleased]
 
+### Fixed
+- `EngineWorker::discover_and_sync_windows` (`src/engine/snapshot.rs`): gated background `ensure_uniform_window_size` resizing on `running && self.config.macro_enabled && !self.config.macro_steps.is_empty() && !keep_alive_only` so Roblox windows are no longer resized when macros are disabled, empty, or bypassed by per-window Keep-Alive Only mode (while `StartMacroRecording` and `TestMacro` still normalize the target window on demand).
+
 ---
 
 ## [0.7.0] - 2026-11-28
