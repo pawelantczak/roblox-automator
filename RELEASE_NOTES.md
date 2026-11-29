@@ -8,6 +8,13 @@ User-facing release notes for **Roblox Automator**. Each version section is publ
 
 ---
 
+## [0.7.1] - 2026-11-29
+
+### Fixed
+- **Preserve Window Size When Macros Are Off**: Roblox windows are no longer resized during monitoring unless macro replay is enabled with a recorded macro and the window is not set to Keep-Alive Only (`AFK+Reconn`). Recording or testing a macro still adjusts the target window size on demand.
+
+---
+
 ## [0.7.0] - 2026-11-28
 
 ### Added
@@ -117,6 +124,7 @@ User-facing release notes for **Roblox Automator**. Each version section is publ
 
 ### Removed
 - **System Tray Integration**: Removed the Windows system tray icon and minimize-to-tray behavior; closing the dashboard window now exits the application directly.
+
 
 
 

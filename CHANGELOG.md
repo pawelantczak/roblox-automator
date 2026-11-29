@@ -8,6 +8,10 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 
 ## [Unreleased]
 
+---
+
+## [0.7.1] - 2026-11-29
+
 ### Fixed
 - `EngineWorker::discover_and_sync_windows` (`src/engine/snapshot.rs`): gated background `ensure_uniform_window_size` resizing on `running && self.config.macro_enabled && !self.config.macro_steps.is_empty() && !keep_alive_only` so Roblox windows are no longer resized when macros are disabled, empty, or bypassed by per-window Keep-Alive Only mode (while `StartMacroRecording` and `TestMacro` still normalize the target window on demand).
 
@@ -138,6 +142,7 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 - `Classifier::find_event_target` & `IconTracer` (`src/engine/classifier.rs`, `src/engine/tracer.rs`, `src/ocr/mod.rs`):
   - Isolated matched keyword `word_boxes`, added bottom-up row-gap isolation in `IconTracer`, capped sidebar upscale at `2200px`, added luminance thresholding (`lum >= 180`) in `scan_left_sidebar_high_contrast`, and added fuzzy sliding-window matching (`edit_distance <= 2`).
 - Coordinate mapping in `src/engine/mod.rs` and `Win32CaptureService` (`src/capture/mod.rs`) for window-relative click dispatch and aspect-ratio preserved thumbnails.
+
 
 
 
