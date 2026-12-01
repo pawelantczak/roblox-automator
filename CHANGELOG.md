@@ -8,6 +8,9 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 
 ## [Unreleased]
 
+### Fixed
+- `WindowsMediaOcrService` (`src/ocr/mod.rs`): increased left-sidebar upscaling on small/low-resolution windows (`frame.height < 700`) up to `4.0x` (`scan_left_sidebar`) and `4.5x` (`scan_left_sidebar_high_contrast`), switched high-contrast upscaling to `FilterType::Triangle` to avoid `CatmullRom` ringing around dark `UIStroke` borders, and relaxed the white-text mask to `min_c >= 175 && sat <= 60` (`is_white_ui_text_pixel`) while extracting shared `prepare_sidebar_upscale` and `remap_sidebar_boxes` helpers.
+
 ---
 
 ## [0.7.1] - 2026-11-29

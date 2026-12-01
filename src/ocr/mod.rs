@@ -141,6 +141,65 @@ impl WindowsMediaOcrService {
 
         Ok(detected_items)
     }
+
+    fn sidebar_upscale_factor(sidebar_w: u32, sidebar_h: u32, high_contrast: bool) -> f32 {
+        let max_dim = sidebar_w.max(sidebar_h).max(1) as f32;
+        let max_scale = match (sidebar_h < 700, high_contrast) {
+            (true, true) => 4.5,
+            (true, false) => 4.0,
+            (false, true) => 3.0,
+            (false, false) => 2.5,
+        };
+        (2200.0 / max_dim).clamp(1.0, max_scale)
+    }
+
+    fn is_white_ui_text_pixel(r: u8, g: u8, b: u8) -> bool {
+        let max_c = r.max(g).max(b);
+        let min_c = r.min(g).min(b);
+        let sat = max_c - min_c;
+        min_c >= 175 && sat <= 60
+    }
+
+    fn prepare_sidebar_upscale(
+        frame: &CapturedFrame,
+        sidebar_ratio: f32,
+        high_contrast: bool,
+    ) -> Option<(image::RgbaImage, f32)> {
+        let sidebar_w = ((frame.width as f32) * sidebar_ratio).max(50.0) as u32;
+        let sidebar_h = frame.height as u32;
+
+        let img = image::RgbaImage::from_raw(
+            frame.width as u32,
+            frame.height as u32,
+            frame.rgba_data.clone(),
+        )?;
+
+        let cropped = image::imageops::crop_imm(&img, 0, 0, sidebar_w, sidebar_h).to_image();
+        let scale = Self::sidebar_upscale_factor(sidebar_w, sidebar_h, high_contrast);
+        let up_w = ((sidebar_w as f32) * scale).round() as u32;
+        let up_h = ((sidebar_h as f32) * scale).round() as u32;
+        let filter = if high_contrast {
+            // Avoid CatmullRom ringing halos around dark UIStroke outlines before thresholding
+            image::imageops::FilterType::Triangle
+        } else {
+            image::imageops::FilterType::CatmullRom
+        };
+
+        let upscaled = image::imageops::resize(&cropped, up_w, up_h, filter);
+        let width_factor = (sidebar_w as f32) / (frame.width.max(1) as f32);
+        Some((upscaled, width_factor))
+    }
+
+    fn remap_sidebar_boxes(items: &mut [DetectedText], width_factor: f32) {
+        for item in items {
+            item.bounding_box.min_x *= width_factor;
+            item.bounding_box.max_x *= width_factor;
+            for wb in &mut item.word_boxes {
+                wb.bounding_box.min_x *= width_factor;
+                wb.bounding_box.max_x *= width_factor;
+            }
+        }
+    }
 }
 
 impl OcrProvider for WindowsMediaOcrService {
@@ -154,86 +213,40 @@ impl OcrProvider for WindowsMediaOcrService {
         sidebar_ratio: f32,
         timeout: Duration,
     ) -> Result<Vec<DetectedText>, String> {
-        let sidebar_w = ((frame.width as f32) * sidebar_ratio).max(50.0) as u32;
-        let sidebar_h = frame.height as u32;
-
-        let Some(img) = image::RgbaImage::from_raw(
-            frame.width as u32,
-            frame.height as u32,
-            frame.rgba_data.clone(),
-        ) else {
+        let Some((upscaled, width_factor)) =
+            Self::prepare_sidebar_upscale(frame, sidebar_ratio, false)
+        else {
             return Ok(Vec::new());
         };
 
-        let cropped = image::imageops::crop_imm(&img, 0, 0, sidebar_w, sidebar_h).to_image();
-        let max_dim = sidebar_w.max(sidebar_h).max(1) as f32;
-        let scale = (2200.0 / max_dim).clamp(1.0, 2.0);
-        let up_w = ((sidebar_w as f32) * scale).round() as u32;
-        let up_h = ((sidebar_h as f32) * scale).round() as u32;
-
-        let upscaled = image::imageops::resize(
-            &cropped,
-            up_w,
-            up_h,
-            image::imageops::FilterType::CatmullRom,
+        let sub_frame = CapturedFrame::new(
+            upscaled.width() as i32,
+            upscaled.height() as i32,
+            upscaled.into_raw(),
         );
 
-        let sub_frame = CapturedFrame::new(up_w as i32, up_h as i32, upscaled.into_raw());
-
         let mut items = Self::scan_internal(&sub_frame, timeout)?;
-
-        let width_factor = (sidebar_w as f32) / (frame.width as f32);
-        for item in &mut items {
-            item.bounding_box.min_x *= width_factor;
-            item.bounding_box.max_x *= width_factor;
-            for wb in &mut item.word_boxes {
-                wb.bounding_box.min_x *= width_factor;
-                wb.bounding_box.max_x *= width_factor;
-            }
-        }
-
+        Self::remap_sidebar_boxes(&mut items, width_factor);
         Ok(items)
     }
 
-    /// 3x upscaled high-contrast pass isolating bright white Roblox UI text as black-on-white
-    /// to eliminate noisy 3D background interference.
+    /// High-contrast pass isolating bright white Roblox UI text as black-on-white
+    /// to eliminate noisy 3D background interference, with extra upscaling on small windows.
     fn scan_left_sidebar_high_contrast(
         &self,
         frame: &CapturedFrame,
         sidebar_ratio: f32,
         timeout: Duration,
     ) -> Result<Vec<DetectedText>, String> {
-        let sidebar_w = ((frame.width as f32) * sidebar_ratio).max(50.0) as u32;
-        let sidebar_h = frame.height as u32;
-
-        let Some(img) = image::RgbaImage::from_raw(
-            frame.width as u32,
-            frame.height as u32,
-            frame.rgba_data.clone(),
-        ) else {
+        let Some((mut upscaled, width_factor)) =
+            Self::prepare_sidebar_upscale(frame, sidebar_ratio, true)
+        else {
             return Ok(Vec::new());
         };
 
-        let cropped = image::imageops::crop_imm(&img, 0, 0, sidebar_w, sidebar_h).to_image();
-        let max_dim = sidebar_w.max(sidebar_h).max(1) as f32;
-        let scale = (2200.0 / max_dim).clamp(1.0, 3.0);
-        let up_w = ((sidebar_w as f32) * scale).round() as u32;
-        let up_h = ((sidebar_h as f32) * scale).round() as u32;
-
-        let mut upscaled = image::imageops::resize(
-            &cropped,
-            up_w,
-            up_h,
-            image::imageops::FilterType::CatmullRom,
-        );
-
         for pixel in upscaled.pixels_mut() {
             let [r, g, b, _] = pixel.0;
-            let lum = (r as u32 * 299 + g as u32 * 587 + b as u32 * 114) / 1000;
-            let max_c = r.max(g).max(b);
-            let min_c = r.min(g).min(b);
-            let sat = max_c - min_c;
-            if lum >= 205 && sat <= 55 {
+            if Self::is_white_ui_text_pixel(r, g, b) {
                 // Bright, low-saturation white UI text -> crisp black ink
                 pixel.0 = [0, 0, 0, 255];
             } else {
@@ -242,20 +255,14 @@ impl OcrProvider for WindowsMediaOcrService {
             }
         }
 
-        let sub_frame = CapturedFrame::new(up_w as i32, up_h as i32, upscaled.into_raw());
+        let sub_frame = CapturedFrame::new(
+            upscaled.width() as i32,
+            upscaled.height() as i32,
+            upscaled.into_raw(),
+        );
 
         let mut items = Self::scan_internal(&sub_frame, timeout)?;
-
-        let width_factor = (sidebar_w as f32) / (frame.width as f32);
-        for item in &mut items {
-            item.bounding_box.min_x *= width_factor;
-            item.bounding_box.max_x *= width_factor;
-            for wb in &mut item.word_boxes {
-                wb.bounding_box.min_x *= width_factor;
-                wb.bounding_box.max_x *= width_factor;
-            }
-        }
-
+        Self::remap_sidebar_boxes(&mut items, width_factor);
         Ok(items)
     }
 
@@ -421,5 +428,22 @@ mod tests {
                 pt
             );
         }
+    }
+
+    #[test]
+    fn test_small_window_sidebar_upscale_and_white_text_mask() {
+        // Small 2x4 grid window (e.g. 540x460 -> sidebar ~189x460) gets 4.0x / 4.5x upscale
+        assert_eq!(WindowsMediaOcrService::sidebar_upscale_factor(189, 460, false), 4.0);
+        assert_eq!(WindowsMediaOcrService::sidebar_upscale_factor(189, 460, true), 4.5);
+        // Normal 1080p window (sidebar ~672x1080) stays within standard caps
+        assert!((WindowsMediaOcrService::sidebar_upscale_factor(672, 1080, false) - (2200.0 / 1080.0)).abs() < 0.01);
+
+        // Pure white and anti-aliased white text edges match
+        assert!(WindowsMediaOcrService::is_white_ui_text_pixel(255, 255, 255));
+        assert!(WindowsMediaOcrService::is_white_ui_text_pixel(185, 192, 205));
+        // Pastel blue Spawn World pavement & bright yellow/green grass are rejected
+        assert!(!WindowsMediaOcrService::is_white_ui_text_pixel(170, 200, 240));
+        assert!(!WindowsMediaOcrService::is_white_ui_text_pixel(240, 230, 80));
+        assert!(!WindowsMediaOcrService::is_white_ui_text_pixel(120, 220, 60));
     }
 }
