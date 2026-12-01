@@ -601,6 +601,27 @@ fn test_debug_mode_controls_ocr_strings_in_event_not_found_log() {
 }
 
 #[test]
+fn test_effective_scan_deadline_wakes_early_for_pending_macro() {
+    let t0 = Instant::now();
+    let mut trackers = HashMap::new();
+    let mut t1 = InstanceTracker::new(1, 101, "Roblox".into(), t0);
+    t1.pending_macro_replay_at = Some(t0 + Duration::from_secs(3));
+    trackers.insert(1, t1);
+
+    let mut t2 = InstanceTracker::new(2, 102, "Roblox".into(), t0);
+    t2.keep_alive_only = true;
+    t2.pending_macro_replay_at = Some(t0 + Duration::from_secs(1));
+    trackers.insert(2, t2);
+
+    let next_scan = Some(t0 + Duration::from_secs(15));
+    // Must wake at t0 + 3s (ignoring keep_alive_only t2 at +1s)
+    assert_eq!(
+        EngineWorker::effective_scan_deadline(next_scan, &trackers),
+        Some(t0 + Duration::from_secs(3))
+    );
+}
+
+#[test]
 #[ignore = "Multi-stage live diagnostic test against open Roblox windows (run on interactive desktop)"]
 fn test_multistage_live_event_pipeline() {
     use crate::capture::Win32CaptureService;

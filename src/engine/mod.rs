@@ -45,6 +45,7 @@ pub(super) struct EngineWorker {
     pub(super) session_started_at: Option<Instant>,
     pub(super) macro_recorder: Option<crate::input::recorder::MacroRecorderHandle>,
     pub(super) macro_player: Option<(Arc<AtomicBool>, thread::JoinHandle<()>)>,
+    pub(super) active_macro_instance_id: Option<InstanceId>,
     pub(super) ui_dirty: bool,
 }
 
@@ -93,6 +94,7 @@ impl EngineWorker {
             session_started_at: None,
             macro_recorder: None,
             macro_player: None,
+            active_macro_instance_id: None,
             ui_dirty: true,
         }
     }
@@ -120,8 +122,7 @@ impl EngineWorker {
             let running = self.is_running_flag.load(Ordering::SeqCst);
 
             if running {
-                let scan_due = self
-                    .next_scan_deadline
+                let scan_due = Self::effective_scan_deadline(self.next_scan_deadline, &self.trackers)
                     .map(|d| now >= d)
                     .unwrap_or(true);
                 if scan_due {
@@ -157,6 +158,21 @@ impl EngineWorker {
 
         if self.is_running_flag.swap(false, Ordering::SeqCst) {
             PowerService::disable_sleep_prevention();
+        }
+    }
+
+    pub(super) fn effective_scan_deadline(
+        next_scan: Option<Instant>,
+        trackers: &HashMap<InstanceId, InstanceTracker>,
+    ) -> Option<Instant> {
+        let earliest_macro = trackers
+            .values()
+            .filter(|t| !t.keep_alive_only)
+            .filter_map(|t| t.pending_macro_replay_at)
+            .min();
+        match (next_scan, earliest_macro) {
+            (Some(s), Some(m)) => Some(s.min(m)),
+            (s, m) => s.or(m),
         }
     }
 }

@@ -168,6 +168,7 @@ pub struct InstanceCard {
     pub afk_remaining_secs: Option<u64>,
     pub cooldown_remaining_secs: Option<u64>,
     pub pending_macro_secs: Option<u32>,
+    pub macro_playing: bool,
     pub event_status: String,
     pub restarts: u32,
     pub ocr_failures: u32,

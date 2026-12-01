@@ -96,10 +96,11 @@
             </label>
           </div>
           <div class="macro-controls-row">
-            <button type="button" id="macroRecordBtn" class="macro-btn macro-rec-btn mono" title="Record macro in selected window">&#9679; Rec</button>
-            <select id="macroWindowSelect" class="macro-select mono" title="Target Roblox window for recording">
-              <option value="">#1</option>
+            <span class="macro-picker-label mono">Win:</span>
+            <select id="macroWindowSelect" class="macro-select mono" title="Target Roblox window for recording" disabled>
+              <option value="">--</option>
             </select>
+            <button type="button" id="macroRecordBtn" class="macro-btn macro-rec-btn mono" title="Record macro in selected window"><span class="rec-dot"></span></button>
             <button type="button" id="macroPlayBtn" class="macro-btn macro-play-btn mono" title="Test macro playback" disabled>&#9654;</button>
             <button type="button" id="macroClearBtn" class="macro-btn mono" title="Clear recorded macro" disabled>&#10005;</button>
           </div>
@@ -170,9 +171,15 @@
           </div>
         </div>
 
-        <div class="form-group">
-          <label class="form-label">Reconnect Cooldown (5-600s)</label>
-          <input type="number" id="cfgCooldown" step="1" min="5" max="600" class="form-input">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Reconnect Cooldown (5-600s)</label>
+            <input type="number" id="cfgCooldown" step="1" min="5" max="600" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Macro Replay Delay (0-120s)</label>
+            <input type="number" id="cfgMacroDelaySeconds" step="1" min="0" max="120" class="form-input" title="Waits this long after Smart Click (if enabled) or after Reconnect (if Smart Click is off).">
+          </div>
         </div>
 
         <div class="form-group">
@@ -194,25 +201,6 @@
         <div class="form-group">
           <label class="form-label">Ignore Phrases (comma-separated)</label>
           <input type="text" id="cfgIgnorePhrases" placeholder="voice chat, voice" class="form-input">
-        </div>
-
-        <div class="form-grid-2">
-          <div class="form-group">
-            <label class="form-label">Anti-AFK Interval (1-19 min)</label>
-            <input type="number" id="cfgAntiAfkMinutes" min="1" max="19" class="form-input">
-          </div>
-          <div class="form-group" style="display:flex;align-items:center;padding-top:14px">
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px">
-              <input type="checkbox" id="cfgAntiAfkEnabled">
-              <span>Enable Anti-AFK Jumps</span>
-            </label>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Macro Replay Delay (0-120s)</label>
-          <input type="number" id="cfgMacroDelaySeconds" step="1" min="0" max="120" class="form-input">
-          <span class="form-hint">Waits this long after Smart Click (if enabled) or after Reconnect (if Smart Click is off).</span>
         </div>
 
         <div class="form-group">

@@ -270,6 +270,7 @@ impl EngineWorker {
             }
 
             // 2. Healthy state & optional post-reconnect macro / event navigation
+            let step_now = now.max(Instant::now());
             let smart_click_active = self.config.auto_teleport_to_event
                 && !self.config.event_target_keywords.is_empty();
             let (keep_alive_only, run_pending_macro, pending_macro_secs) =
@@ -279,12 +280,12 @@ impl EngineWorker {
                         tracker.pending_macro_replay_at = None;
                         (false, None)
                     } else if let Some(due) = tracker.pending_macro_replay_at {
-                        if now >= due {
+                        if step_now >= due {
                             tracker.pending_macro_replay_at = None;
                             (true, None)
                         } else {
                             let rem = due
-                                .saturating_duration_since(now)
+                                .saturating_duration_since(step_now)
                                 .as_secs_f64()
                                 .ceil()
                                 .max(1.0) as u32;

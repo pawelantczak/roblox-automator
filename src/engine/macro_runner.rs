@@ -42,6 +42,9 @@ impl EngineWorker {
                 win_num
             ),
         );
+        // Push the already-captured Event World thumbnail and "Playing..." status before playback
+        self.active_macro_instance_id = Some(win.instance_id);
+        self.emit_snapshot(Instant::now());
         if let Err(reason) = self.input_svc.play_macro(
             win.hwnd,
             &self.config.macro_steps,
@@ -54,6 +57,21 @@ impl EngineWorker {
                 format!("Post-{} macro failed on window #{}: {}", trigger, win_num, reason),
             );
         }
+        self.active_macro_instance_id = None;
+        if let Ok(frame) = self.capture_svc.capture_window(win.hwnd) {
+            let thumb = self.capture_svc.encode_thumbnail_base64(
+                &frame,
+                self.config.thumbnail_max_width,
+                self.config.thumbnail_max_height,
+                self.config.thumbnail_jpeg_quality,
+            );
+            if let Some(tracker) = self.trackers.get_mut(&win.instance_id) {
+                tracker.cached_thumbnail = thumb;
+                tracker.last_frame_hash = Some(frame.frame_hash);
+            }
+        }
+        self.ui_dirty = true;
+        self.emit_snapshot(Instant::now());
     }
 
     pub(super) fn poll_macro_player(&mut self, now: Instant) {

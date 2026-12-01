@@ -142,10 +142,11 @@ impl EngineWorker {
                 total_restarts = total_restarts.saturating_add(t.restarts);
                 let pending_macro_secs = if running && !t.keep_alive_only {
                     t.pending_macro_replay_at.map(|due| {
-                        due.saturating_duration_since(now)
-                            .as_secs_f64()
-                            .ceil()
-                            .max(1.0) as u32
+                        if due <= now {
+                            0
+                        } else {
+                            due.saturating_duration_since(now).as_secs_f64().ceil() as u32
+                        }
                     })
                 } else {
                     None
@@ -159,6 +160,7 @@ impl EngineWorker {
                     afk_remaining_secs: global_afk_secs,
                     cooldown_remaining_secs: t.cooldown_remaining_secs(now),
                     pending_macro_secs,
+                    macro_playing: self.active_macro_instance_id == Some(t.instance_id),
                     event_status: t.event_status.clone(),
                     restarts: t.restarts,
                     ocr_failures: t.ocr_failures,
