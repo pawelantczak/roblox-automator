@@ -8,12 +8,13 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 
 ## [Unreleased]
 
-### Changed
-- **Macro Box Controls (`resources/index.html`, `resources/app.js`, `resources/styles.css`)**: reordered `.macro-controls-row` to place a `Win:` label + `#macroWindowSelect` first followed by icon-only `#macroRecordBtn` (enlarged `15px` record dot matching `#macroPlayBtn`), `#macroPlayBtn`, and `#macroClearBtn` with uniform `24x24px` `.macro-btn` sizing.
-- **Settings Modal Layout (`resources/index.html`, `resources/app.js`)**: grouped `#cfgMacroDelaySeconds` next to `#cfgCooldown` in the second `.form-grid-2` row (4 timing settings across the top two rows) and removed redundant `#cfgAntiAfkMinutes` / `#cfgAntiAfkEnabled` inputs from the modal (Anti-AFK remains controlled from the main ribbon).
-- **Unified Macro Replay Delay (`Config.macro_delay_seconds`, `UIStateSnapshot.pending_macro_replay_secs`, `src/engine/monitor.rs`, `src/engine/snapshot.rs`, `resources/index.html`, `resources/app.js`)**: replaced separate `macro_replay_on_reconnect` / `macro_replay_on_event` flags and blocking `1500ms` sleep with a single configurable non-blocking **`macro_delay_seconds`** setting (default `30s`, range `0â€“120s`). When Smart Click is enabled, the macro schedules after the event icon click (skipping post-reconnect); when Smart Click is disabled, it schedules after the Reconnect click. Added a live `Replay in Ns` countdown on the Macro card and `Macro in Ns` on the waiting window card.
+---
+
+## [0.8.0] - 2026-12-01
 
 ### Changed
+- **Macro Box Controls (`resources/index.html`, `resources/app.js`, `resources/styles.css`)**: reordered `.macro-controls-row` to place a `Win:` label + `#macroWindowSelect` first followed by icon-only `#macroRecordBtn` (fixed `10x10px` CSS `.rec-dot` / `9x9px` stop square), `#macroPlayBtn`, and `#macroClearBtn` with uniform `24x24px` `.macro-btn` sizing.
+- **Settings Modal Layout (`resources/index.html`, `resources/app.js`)**: grouped `#cfgMacroDelaySeconds` next to `#cfgCooldown` in the second `.form-grid-2` row (4 timing settings across the top two rows) and removed redundant `#cfgAntiAfkMinutes` / `#cfgAntiAfkEnabled` inputs from the modal (Anti-AFK remains controlled from the main ribbon).
 - **Unified Macro Replay Delay (`Config.macro_delay_seconds`, `InstanceCard.pending_macro_secs`, `src/engine/monitor.rs`, `src/engine/snapshot.rs`, `resources/index.html`, `resources/app.js`)**: replaced separate `macro_replay_on_reconnect` / `macro_replay_on_event` flags and blocking `1500ms` sleep with a single configurable non-blocking **`macro_delay_seconds`** setting (default `30s`, range `0–120s`). When Smart Click is enabled, the macro schedules after the event icon click (skipping post-reconnect); when Smart Click is disabled, it schedules after the Reconnect click. Displays a live `Macro: Ns` countdown in each waiting window's `.card-footer` (temporarily replacing `Restarts: N`).
 
 ### Added
@@ -199,6 +200,7 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 - `Classifier::find_event_target` & `IconTracer` (`src/engine/classifier.rs`, `src/engine/tracer.rs`, `src/ocr/mod.rs`):
   - Isolated matched keyword `word_boxes`, added bottom-up row-gap isolation in `IconTracer`, capped sidebar upscale at `2200px`, added luminance thresholding (`lum >= 180`) in `scan_left_sidebar_high_contrast`, and added fuzzy sliding-window matching (`edit_distance <= 2`).
 - Coordinate mapping in `src/engine/mod.rs` and `Win32CaptureService` (`src/capture/mod.rs`) for window-relative click dispatch and aspect-ratio preserved thumbnails.
+
 
 
 

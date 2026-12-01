@@ -6,6 +6,32 @@ User-facing release notes for **Roblox Automator**. Each version section is publ
 
 ## [Unreleased]
 
+### Added
+- **Unified Non-Blocking Macro Delay & Per-Window Status**: Replaced separate macro triggers with a single **Macro Replay Delay** setting (default `30s`, configurable `0–120s` in Settings) that waits non-blockingly after Smart Click (when enabled) or after Reconnect (when Smart Click is off). Each waiting window now shows an amber **`PENDING MACRO`** badge and a live **`Macro: Ns` → `planned` → `playing...`** status in its card footer.
+- **Debug Mode Setting**: Added an optional **Debug Mode** toggle in Settings to log all recognized screen text when an event icon isn't matched.
+
+### Changed
+- **Cleaner Macro & Settings Controls**: Rearranged the Macro bar to show **`Win:`** + window picker first, followed by uniform icon-only Record, Play, and Clear buttons (showing `--` when no windows are open), and grouped all four timing settings neatly at the top of Settings.
+
+### Fixed
+- **Reliable Macro Mouse Clicks & Teleport Check**: Fixed mouse-click replay inside Roblox, prevented post-event macros from running in Spawn if the event icon is still visible (retrying Smart Click instead), refreshed window previews immediately before and after macro playback, and ensured multiple due windows run within the same cycle.
+- **Dropped-Character Event Matching**: Improved fuzzy matching when local text recognition drops a character from longer event names on multi-account grids.
+
+---
+
+## [0.8.0] - 2026-12-01
+
+### Added
+- **Unified Non-Blocking Macro Delay & Per-Window Status**: Replaced separate macro triggers with a single **Macro Replay Delay** setting (default `30s`, configurable `0–120s` in Settings) that waits non-blockingly after Smart Click (when enabled) or after Reconnect (when Smart Click is off). Each waiting window now shows an amber **`PENDING MACRO`** badge and a live **`Macro: Ns` → `planned` → `playing...`** status in its card footer.
+- **Debug Mode Setting**: Added an optional **Debug Mode** toggle in Settings to log all recognized screen text when an event icon isn't matched.
+
+### Changed
+- **Cleaner Macro & Settings Controls**: Rearranged the Macro bar to show **`Win:`** + window picker first, followed by uniform icon-only Record, Play, and Clear buttons (showing `--` when no windows are open), and grouped all four timing settings neatly at the top of Settings.
+
+### Fixed
+- **Reliable Macro Mouse Clicks & Teleport Check**: Fixed mouse-click replay inside Roblox, prevented post-event macros from running in Spawn if the event icon is still visible (retrying Smart Click instead), refreshed window previews immediately before and after macro playback, and ensured multiple due windows run within the same cycle.
+- **Dropped-Character Event Matching**: Improved fuzzy matching when local text recognition drops a character from longer event names on multi-account grids.
+
 ---
 
 ## [0.7.3] - 2026-12-01
@@ -139,6 +165,7 @@ User-facing release notes for **Roblox Automator**. Each version section is publ
 
 ### Removed
 - **System Tray Integration**: Removed the Windows system tray icon and minimize-to-tray behavior; closing the dashboard window now exits the application directly.
+
 
 
 
