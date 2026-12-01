@@ -299,16 +299,12 @@ impl EngineWorker {
                 };
 
             if !keep_alive_only
+                && !smart_click_active
                 && run_pending_macro
                 && self.config.macro_enabled
                 && !self.config.macro_steps.is_empty()
             {
-                let trigger = if smart_click_active {
-                    "event"
-                } else {
-                    "reconnect"
-                };
-                self.replay_macro_for_window(&win, win_num, trigger);
+                self.replay_macro_for_window(&win, win_num, "reconnect");
             }
             let mut event_status = if keep_alive_only {
                 "Keep-Alive".to_string()
@@ -376,6 +372,19 @@ impl EngineWorker {
                 });
 
                 if let Some(target) = target {
+                    if run_pending_macro
+                        && self.config.macro_enabled
+                        && !self.config.macro_steps.is_empty()
+                    {
+                        self.logs.push(
+                            LogLevel::Info,
+                            Some(win.instance_id),
+                            format!(
+                                "Skipping post-event macro on window #{}: event icon still visible, retrying Smart Click",
+                                win_num
+                            ),
+                        );
+                    }
                     let matched_text = target.text.clone();
                     let refined = IconTracer::refine_target(target, &frame);
                     let click_pt = refined.click_point();
@@ -430,7 +439,7 @@ impl EngineWorker {
                         match self.input_svc.click_at(win.hwnd, screen_x, screen_y) {
                             Ok(()) => {
                                 if let Some(tracker) = self.trackers.get_mut(&win.instance_id) {
-                                    tracker.start_event_cooldown(Instant::now(), cooldown);
+                                    tracker.start_event_cooldown(now, cooldown);
                                     tracker.cached_ocr = None;
                                     if self.config.macro_enabled
                                         && !self.config.macro_steps.is_empty()
@@ -480,6 +489,12 @@ impl EngineWorker {
                         )
                     };
                     self.logs.push(LogLevel::Info, Some(win.instance_id), msg);
+                    if run_pending_macro
+                        && self.config.macro_enabled
+                        && !self.config.macro_steps.is_empty()
+                    {
+                        self.replay_macro_for_window(&win, win_num, "event");
+                    }
                 }
             }
 

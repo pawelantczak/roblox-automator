@@ -347,8 +347,16 @@ fn test_worker_smart_click_event_cooldown_and_macro_replay() {
     assert_eq!(input_svc.clicks.lock().unwrap().len(), 1);
     assert_eq!(input_svc.macro_plays.load(Ordering::SeqCst), 0);
 
-    // Once 30s delay elapses, the macro replays non-blockingly
+    // At 30s, if event icon is STILL visible (still in Spawn), skip macro and retry Smart Click
     worker.run_monitoring_cycle(t0 + Duration::from_secs(30));
+    assert_eq!(input_svc.clicks.lock().unwrap().len(), 2);
+    assert_eq!(input_svc.macro_plays.load(Ordering::SeqCst), 0);
+    assert!(worker.trackers.get(&303).unwrap().pending_macro_replay_at.is_some());
+
+    // Once event icon disappears (window entered Event) and 30s elapses, macro replays
+    worker.ocr_svc = Arc::new(MockOcrSvc::with_sidebar(Vec::new()));
+    worker.trackers.get_mut(&303).unwrap().last_frame_hash = None;
+    worker.run_monitoring_cycle(t0 + Duration::from_secs(60));
     assert_eq!(input_svc.macro_plays.load(Ordering::SeqCst), 1);
     assert!(worker.trackers.get(&303).unwrap().pending_macro_replay_at.is_none());
 }
