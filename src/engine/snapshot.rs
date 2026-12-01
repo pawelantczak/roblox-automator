@@ -135,26 +135,21 @@ impl EngineWorker {
             None
         };
 
-        let pending_macro_replay_secs = if running {
-            self.trackers
-                .values()
-                .filter_map(|t| t.pending_macro_replay_at)
-                .map(|due| {
-                    due.saturating_duration_since(now)
-                        .as_secs_f64()
-                        .ceil()
-                        .max(1.0) as u32
-                })
-                .min()
-        } else {
-            None
-        };
-
         let mut total_restarts = 0u32;
 
         for id in &self.ordered_ids {
             if let Some(t) = self.trackers.get(id) {
                 total_restarts = total_restarts.saturating_add(t.restarts);
+                let pending_macro_secs = if running && !t.keep_alive_only {
+                    t.pending_macro_replay_at.map(|due| {
+                        due.saturating_duration_since(now)
+                            .as_secs_f64()
+                            .ceil()
+                            .max(1.0) as u32
+                    })
+                } else {
+                    None
+                };
                 cards.push(InstanceCard {
                     instance_id: t.instance_id,
                     pid: t.pid,
@@ -163,6 +158,7 @@ impl EngineWorker {
                     failure_reason: t.failure_reason.as_ref().map(|r| r.to_string()),
                     afk_remaining_secs: global_afk_secs,
                     cooldown_remaining_secs: t.cooldown_remaining_secs(now),
+                    pending_macro_secs,
                     event_status: t.event_status.clone(),
                     restarts: t.restarts,
                     ocr_failures: t.ocr_failures,
@@ -208,7 +204,6 @@ impl EngineWorker {
                 .macro_recorder
                 .as_ref()
                 .and_then(|r| r.countdown_secs()),
-            pending_macro_replay_secs,
             macro_step_count: self.config.macro_steps.len(),
             macro_duration_ms: crate::models::MacroStep::total_duration_ms(
                 &self.config.macro_steps,

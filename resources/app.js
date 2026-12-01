@@ -8,7 +8,6 @@
   let pendingLogs = [];
   let localScanRem = null;
   let localAfkRem = null;
-  let localMacroRem = null;
 
   setInterval(() => {
     if (!isRunning) return;
@@ -22,12 +21,14 @@
       const afkEl = document.getElementById('ribbonAfkStatus');
       if (afkEl) afkEl.textContent = formatDuration(localAfkRem);
     }
-    if (localMacroRem !== null && localMacroRem > 0) {
-      localMacroRem -= 1;
-      if (!macroRecordingState && !macroPlayingState && macroSummaryLabel) {
-        macroSummaryLabel.textContent = `Replay in ${localMacroRem}s`;
+    document.querySelectorAll('.card-macro-rem').forEach((el) => {
+      const rem = parseInt(el.dataset.rem || '0', 10);
+      if (rem > 0) {
+        const next = rem - 1;
+        el.dataset.rem = String(next);
+        el.textContent = `${next}s`;
       }
-    }
+    });
   }, 1000);
 
   function sendCommand(cmd) {
@@ -356,7 +357,6 @@
 
     const stepCount = data.macroStepCount ?? 0;
     const durSecs = ((data.macroDurationMs ?? 0) / 1000).toFixed(1);
-    localMacroRem = data.pendingMacroReplaySecs ?? null;
     if (macroRecordingState && data.macroCountdownSecs) {
       macroSummaryLabel.textContent = `Starting in ${data.macroCountdownSecs}...`;
       macroSummaryLabel.style.color = '#fbbf24';
@@ -366,9 +366,6 @@
     } else if (macroPlayingState) {
       macroSummaryLabel.textContent = 'Playing macro...';
       macroSummaryLabel.style.color = '#34d399';
-    } else if (localMacroRem !== null) {
-      macroSummaryLabel.textContent = `Replay in ${localMacroRem}s`;
-      macroSummaryLabel.style.color = '#fbbf24';
     } else if (stepCount > 0) {
       macroSummaryLabel.textContent = `${stepCount} steps · ${durSecs}s`;
       macroSummaryLabel.style.color = '#34d399';
@@ -493,6 +490,10 @@
           ? 'Keep-Alive Only: Anti-AFK + Auto-Reconnect only (Smart Click & Macro skipped). Click to switch to Full.'
           : 'Full automation: Anti-AFK, Reconnect, Smart Click & Macro enabled. Click to switch to Keep-Alive Only.';
 
+        const rightFooterHtml = (inst.pendingMacroSecs !== null && inst.pendingMacroSecs !== undefined)
+          ? `<span>Macro: <strong class="card-macro-rem" data-rem="${escapeHtml(inst.pendingMacroSecs)}" style="color:#fbbf24">${escapeHtml(inst.pendingMacroSecs)}s</strong></span>`
+          : `<span>Restarts: <strong style="color:#f1f5f9">${escapeHtml(inst.restarts ?? 0)}</strong></span>`;
+
         return `
           <div class="card ${cardClass}">
             <div class="${thumbClass}">
@@ -511,7 +512,7 @@
             <div class="card-footer mono">
               <button type="button" class="card-mode-btn ${keepAlive ? 'keep-alive' : ''}" data-instance-id="${escapeHtml(inst.instanceId)}" data-keep-alive="${keepAlive}" title="${escapeHtml(modeTitle)}">${keepAlive ? 'AFK+Reconn' : 'Full'}</button>
               <span>${escapeHtml(cooldownTag)}</span>
-              <span>Restarts: <strong style="color:#f1f5f9">${escapeHtml(inst.restarts ?? 0)}</strong></span>
+              ${rightFooterHtml}
             </div>
           </div>
         `;
