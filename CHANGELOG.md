@@ -8,6 +8,9 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 
 ## [Unreleased]
 
+### Fixed
+- `Classifier` (`src/engine/classifier.rs`): added Latin diacritic/lookalike folding (`fold_ocr_char`, `normalize_alnum`, e.g. `ł` → `l`, `â` → `a`) and length-scaled fuzzy matching (`joined_keyword_matches`, allowing `(len / 4).clamp(2, 4)` edit distance) so low-resolution multi-word event OCR misreads like `"Squishy Tridlhg"`, `"âSquishy Tridłng"`, and `"Squłshy Tridin,"` reliably match.
+
 ---
 
 ## [0.7.2] - 2026-12-01

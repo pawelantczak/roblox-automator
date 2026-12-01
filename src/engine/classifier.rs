@@ -1,4 +1,4 @@
-﻿use crate::models::{DetectedText, NormalizedPoint, NormalizedRect};
+use crate::models::{DetectedText, NormalizedPoint, NormalizedRect};
 
 pub struct Classifier;
 
@@ -205,10 +205,55 @@ impl Classifier {
         dist[a.len()][b.len()]
     }
 
+    fn fold_ocr_char(c: char) -> char {
+        match c {
+            'ą' | 'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' => 'a',
+            'ć' | 'ç' => 'c',
+            'ę' | 'é' | 'è' | 'ê' | 'ë' => 'e',
+            'í' | 'ì' | 'î' | 'ï' => 'i',
+            'ł' => 'l',
+            'ń' | 'ñ' => 'n',
+            'ó' | 'ò' | 'ô' | 'ö' | 'õ' => 'o',
+            'ś' | 'š' => 's',
+            'ú' | 'ù' | 'û' | 'ü' => 'u',
+            'ý' | 'ÿ' => 'y',
+            'ź' | 'ż' | 'ž' => 'z',
+            other => other,
+        }
+    }
+
+    fn normalize_alnum(s: &str) -> String {
+        s.chars()
+            .filter(|c| c.is_alphanumeric())
+            .flat_map(|c| c.to_lowercase())
+            .map(Self::fold_ocr_char)
+            .collect()
+    }
+
+    fn joined_keyword_matches(haystack: &str, joined_kw: &str) -> bool {
+        if joined_kw.is_empty() {
+            return false;
+        }
+        if haystack.contains(joined_kw) {
+            return true;
+        }
+        let kw_chars: Vec<char> = joined_kw.chars().collect();
+        let hay_chars: Vec<char> = haystack.chars().collect();
+        let win_len = kw_chars.len();
+        if win_len < 6 || hay_chars.len() < win_len {
+            return false;
+        }
+        let max_dist = (win_len / 4).clamp(2, 4);
+        hay_chars.windows(win_len).any(|w| {
+            let s: String = w.iter().collect();
+            Self::edit_distance(&s, joined_kw) <= max_dist
+        })
+    }
+
     /// Fuzzy word matcher accounting for stylized font OCR misreadings (e.g. Turkcy, Hung)
     pub fn word_matches(ocr_word: &str, target_token: &str) -> bool {
-        let ocr: String = ocr_word.to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect();
-        let target: String = target_token.to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect();
+        let ocr = Self::normalize_alnum(ocr_word);
+        let target = Self::normalize_alnum(target_token);
         if ocr.is_empty() || target.is_empty() {
             return false;
         }
@@ -311,35 +356,9 @@ impl Classifier {
                     .count();
 
                 // Also match concatenated alphanumeric text (exact or fuzzy sliding window)
-                let joined_cluster: String = cluster_words
-                    .iter()
-                    .flat_map(|w| w.chars())
-                    .filter(|c| c.is_alphanumeric())
-                    .flat_map(|c| c.to_lowercase())
-                    .collect();
-                let joined_kw: String = tokens
-                    .iter()
-                    .flat_map(|t| t.chars())
-                    .filter(|c| c.is_alphanumeric())
-                    .flat_map(|c| c.to_lowercase())
-                    .collect();
-                let joined_match = if !joined_kw.is_empty() {
-                    if joined_cluster.contains(&joined_kw) {
-                        true
-                    } else if joined_kw.len() >= 6 && joined_cluster.chars().count() >= joined_kw.len() {
-                        let kw_chars: Vec<char> = joined_kw.chars().collect();
-                        let cl_chars: Vec<char> = joined_cluster.chars().collect();
-                        let win_len = kw_chars.len();
-                        cl_chars.windows(win_len).any(|w| {
-                            let s: String = w.iter().collect();
-                            Self::edit_distance(&s, &joined_kw) <= 2
-                        })
-                    } else {
-                        false
-                    }
-                } else {
-                    false
-                };
+                let joined_cluster = Self::normalize_alnum(&cluster_words.join(""));
+                let joined_kw = Self::normalize_alnum(&tokens.join(""));
+                let joined_match = Self::joined_keyword_matches(&joined_cluster, &joined_kw);
 
                 if matched_count == tokens.len() || joined_match {
                     // Use bounding boxes of the matched keyword words only (ignoring trailing numbers/adjacent columns)
@@ -352,29 +371,14 @@ impl Classifier {
                                     .split(|c: char| !c.is_alphanumeric())
                                     .filter(|s| !s.is_empty())
                                     .collect();
-                                let word_alnum: String = wb
-                                    .word
-                                    .chars()
-                                    .filter(|c| c.is_alphanumeric())
-                                    .flat_map(|c| c.to_lowercase())
-                                    .collect();
+                                let word_alnum = Self::normalize_alnum(&wb.word);
                                 let matches_part = parts
                                     .iter()
                                     .any(|p| tokens.iter().any(|tok| Self::word_matches(p, tok)));
                                 let matches_joined = !joined_kw.is_empty()
                                     && word_alnum.len() >= 4
-                                    && (word_alnum.contains(&joined_kw)
-                                        || joined_kw.contains(&word_alnum)
-                                        || (joined_kw.len() >= 6
-                                            && word_alnum.chars().count() >= joined_kw.len()
-                                            && word_alnum
-                                                .chars()
-                                                .collect::<Vec<_>>()
-                                                .windows(joined_kw.chars().count())
-                                                .any(|w| {
-                                                    let s: String = w.iter().collect();
-                                                    Self::edit_distance(&s, &joined_kw) <= 2
-                                                })));
+                                    && (joined_kw.contains(&word_alnum)
+                                        || Self::joined_keyword_matches(&word_alnum, &joined_kw));
                                 if matches_part || matches_joined {
                                     matched_boxes.push(&wb.bounding_box);
                                 }
