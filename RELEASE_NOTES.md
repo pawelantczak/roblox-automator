@@ -6,6 +6,16 @@ User-facing release notes for **Roblox Automator**. Each version section is publ
 
 ## [Unreleased]
 
+### Fixed
+- **Improved Event Detection on Multi-Account Grids**: Enhanced text recognition on smaller and multi-window layouts so event icons on the left sidebar are detected more reliably across all accounts.
+
+---
+
+## [0.7.2] - 2026-12-01
+
+### Fixed
+- **Improved Event Detection on Multi-Account Grids**: Enhanced text recognition on smaller and multi-window layouts so event icons on the left sidebar are detected more reliably across all accounts.
+
 ---
 
 ## [0.7.1] - 2026-11-29
@@ -124,6 +134,7 @@ User-facing release notes for **Roblox Automator**. Each version section is publ
 
 ### Removed
 - **System Tray Integration**: Removed the Windows system tray icon and minimize-to-tray behavior; closing the dashboard window now exits the application directly.
+
 
 
 
