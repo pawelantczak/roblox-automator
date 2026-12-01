@@ -8,6 +8,12 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 
 ## [Unreleased]
 
+### Added
+- `EngineWorker` (`src/engine/monitor.rs`): included all recognized OCR strings (`sidebar`, `full`, `hc`) in the `"Event text not found on window #..."` log line for easier live diagnostics.
+
+### Fixed
+- `Classifier::joined_keyword_matches` (`src/engine/classifier.rs`): fixed dropped-character rejections when `haystack.len() < joined_kw.len()` (checking `haystack.len() + max_dist >= win_len` and variable-length sliding windows `(win_len - max_dist)..=(win_len + max_dist)`) and scaled `max_dist` to `(win_len / 3).clamp(2, 4)` so 1-char-shorter OCR misreads from live logs (`"Squishy Trdlög"`, `"Squishy Trölög"`, `"Squishy TrölÄg"`) match reliably.
+
 ---
 
 ## [0.7.3] - 2026-12-01

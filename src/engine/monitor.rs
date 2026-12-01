@@ -330,6 +330,7 @@ impl EngineWorker {
                     }
                 };
 
+                let mut hc_items = Vec::new();
                 let target = Classifier::find_event_target(
                     &sidebar_items,
                     &self.config.event_target_keywords,
@@ -343,11 +344,12 @@ impl EngineWorker {
                     )
                 })
                 .or_else(|| {
-                    if let Ok(hc_items) = self.ocr_svc.scan_left_sidebar_high_contrast(
+                    if let Ok(items) = self.ocr_svc.scan_left_sidebar_high_contrast(
                         &frame,
                         SIDEBAR_OCR_WIDTH_RATIO,
                         ocr_timeout,
                     ) {
+                        hc_items = items;
                         Classifier::find_event_target(
                             &hc_items,
                             &self.config.event_target_keywords,
@@ -441,13 +443,18 @@ impl EngineWorker {
                     if let Some(tracker) = self.trackers.get_mut(&win.instance_id) {
                         tracker.event_crop_base64 = None;
                     }
+                    let sb_texts: Vec<&str> =
+                        sidebar_items.iter().map(|i| i.text.as_str()).collect();
+                    let full_texts: Vec<&str> =
+                        detected_items.iter().map(|i| i.text.as_str()).collect();
+                    let hc_texts: Vec<&str> =
+                        hc_items.iter().map(|i| i.text.as_str()).collect();
                     self.logs.push(
                         LogLevel::Info,
                         Some(win.instance_id),
                         format!(
-                            "Event text not found on window #{} (sidebar OCR saw {} lines)",
-                            win_num,
-                            sidebar_items.len()
+                            "Event text not found on window #{} | sidebar={:?} | full={:?} | hc={:?}",
+                            win_num, sb_texts, full_texts, hc_texts
                         ),
                     );
                 }

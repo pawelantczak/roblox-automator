@@ -240,13 +240,20 @@ impl Classifier {
         let kw_chars: Vec<char> = joined_kw.chars().collect();
         let hay_chars: Vec<char> = haystack.chars().collect();
         let win_len = kw_chars.len();
-        if win_len < 6 || hay_chars.len() < win_len {
+        let max_dist = (win_len / 3).clamp(2, 4);
+        if win_len < 6 || hay_chars.len() + max_dist < win_len {
             return false;
         }
-        let max_dist = (win_len / 4).clamp(2, 4);
-        hay_chars.windows(win_len).any(|w| {
-            let s: String = w.iter().collect();
-            Self::edit_distance(&s, joined_kw) <= max_dist
+        if hay_chars.len() <= win_len {
+            return Self::edit_distance(haystack, joined_kw) <= max_dist;
+        }
+        let min_win = win_len.saturating_sub(max_dist).max(1);
+        let max_win = (win_len + max_dist).min(hay_chars.len());
+        (min_win..=max_win).any(|wlen| {
+            hay_chars.windows(wlen).any(|w| {
+                let s: String = w.iter().collect();
+                Self::edit_distance(&s, joined_kw) <= max_dist
+            })
         })
     }
 

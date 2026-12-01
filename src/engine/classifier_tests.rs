@@ -90,9 +90,16 @@ fn test_find_event_target_handles_merged_and_fuzzy_words() {
     let typo_merged = vec![make_item("TurkoyHunt 22,519")];
     assert!(Classifier::find_event_target(&typo_merged, &keywords, 0.40).is_some());
 
-    // Low-resolution OCR misreads with Latin diacritics and 3-char drift on long multi-word names
+    // Low-resolution OCR misreads with Latin diacritics, dropped characters, and 3-4 char drift on long multi-word names
     let squishy_kw = vec!["squishy trading".to_string()];
-    for ocr_variant in ["Squishy Tridlhg", "âSquishy Tridłng", "Squłshy Tridin,"] {
+    for ocr_variant in [
+        "Squishy Tridlhg",
+        "âSquishy Tridłng",
+        "Squłshy Tridin,",
+        "Squishy Trdlög",
+        "Squishy Trölög",
+        "Squishy TrölÄg",
+    ] {
         let items = vec![make_item(ocr_variant)];
         assert!(
             Classifier::find_event_target(&items, &squishy_kw, 0.40).is_some(),
