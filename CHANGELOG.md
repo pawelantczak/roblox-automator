@@ -18,6 +18,7 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 - **Debug Mode** (`Config.debug_mode`, `ConfigLogSnapshot.debug_mode`, `#cfgDebugMode` in `resources/index.html` / `resources/app.js`, `src/engine/monitor.rs`): added a Settings toggle (disabled by default) that controls whether `"Event text not found on window #..."` logs include all recognized OCR strings (`sidebar=[...] | full=[...] | hc=[...]`) or the concise line count.
 
 ### Fixed
+- `Win32InputService::play_macro` & `EngineWorker::replay_macro_for_window` (`src/input/mod.rs`, `src/engine/macro_runner.rs`): synced Roblox's Raw Input/DirectInput cursor via `move_mouse_to` + `WM_MOUSEMOVE` + dual-dispatched `PostMessageW` button events (`mouse_button_win32_spec`) in `MacroStep::MouseButton`, added a zero-delta `MOUSEEVENTF_MOVE` wake in `MacroStep::MouseMove`, and waited 80ms after `ensure_uniform_window_size` resizes so `GetClientRect` maps macro coordinates accurately.
 - `Classifier::joined_keyword_matches` (`src/engine/classifier.rs`): fixed dropped-character rejections when `haystack.len() < joined_kw.len()` (checking `haystack.len() + max_dist >= win_len` and variable-length sliding windows `(win_len - max_dist)..=(win_len + max_dist)`) and scaled `max_dist` to `(win_len / 3).clamp(2, 4)` so 1-char-shorter OCR misreads from live logs (`"Squishy TrdlĂ¶g"`, `"Squishy TrĂ¶lĂ¶g"`, `"Squishy TrĂ¶lĂ„g"`) match reliably.
 
 ---

@@ -7,17 +7,19 @@ use crate::storage::StorageService;
 use crate::window::RobloxWindowInfo;
 
 impl EngineWorker {
-    pub(super) fn ensure_uniform_window_size(&self, win: &RobloxWindowInfo) {
+    pub(super) fn ensure_uniform_window_size(&self, win: &RobloxWindowInfo) -> bool {
         if !self.config.uniform_window_size {
-            return;
+            return false;
         }
         let target_w = self.config.uniform_window_width;
         let target_h = self.config.uniform_window_height;
         if (win.window_width - target_w).abs() > 4 || (win.window_height - target_h).abs() > 4 {
-            let _ = self
+            return self
                 .window_svc
-                .resize_window_in_place(win.hwnd, target_w, target_h);
+                .resize_window_in_place(win.hwnd, target_w, target_h)
+                .is_ok();
         }
+        false
     }
 
     pub(super) fn replay_macro_for_window(
@@ -26,7 +28,10 @@ impl EngineWorker {
         win_num: usize,
         trigger: &str,
     ) {
-        self.ensure_uniform_window_size(win);
+        if self.ensure_uniform_window_size(win) {
+            // Allow Roblox to process WM_SIZE before GetClientRect maps normalized macro coordinates
+            std::thread::sleep(std::time::Duration::from_millis(80));
+        }
         self.logs.push(
             LogLevel::Action,
             Some(win.instance_id),

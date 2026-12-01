@@ -9,12 +9,13 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     MapVirtualKeyW, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT,
     KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_SCANCODE, MAPVK_VK_TO_VSC,
     MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP,
-    MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_WHEEL, MOUSEINPUT,
-    VK_SPACE,
+    MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_WHEEL,
+    MOUSE_EVENT_FLAGS, MOUSEINPUT, VK_SPACE,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     GetClientRect, GetCursorPos, GetForegroundWindow, PostMessageW, SetCursorPos,
-    SetForegroundWindow, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
+    SetForegroundWindow, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN,
+    WM_MBUTTONUP, WM_MOUSEMOVE, WM_RBUTTONDOWN, WM_RBUTTONUP,
 };
 
 use crate::models::{FailureReason, MacroStep, MouseBtn};
@@ -292,6 +293,20 @@ impl InputAutomation for Win32InputService {
                         let _ = ScreenToClient(hwnd, &mut c_pt);
                         let lp = LPARAM(pack_client_lparam(c_pt.x, c_pt.y));
                         let _ = PostMessageW(hwnd, WM_MOUSEMOVE, WPARAM(0), lp);
+                        let mut wake = [INPUT {
+                            r#type: INPUT_MOUSE,
+                            Anonymous: INPUT_0 {
+                                mi: MOUSEINPUT {
+                                    dx: 0,
+                                    dy: 0,
+                                    mouseData: 0,
+                                    dwFlags: MOUSEEVENTF_MOVE,
+                                    time: 0,
+                                    dwExtraInfo: 0,
+                                },
+                            },
+                        }];
+                        let _ = SendInput(&mut wake, std::mem::size_of::<INPUT>() as i32);
                     }
                     MacroStep::MouseButton {
                         button,
@@ -301,16 +316,16 @@ impl InputAutomation for Win32InputService {
                         ..
                     } => {
                         let pt = to_screen(*nx, *ny);
-                        let _ = SetCursorPos(pt.x, pt.y);
-                        std::thread::sleep(Duration::from_millis(12));
-                        let flag = match (button, down) {
-                            (MouseBtn::Left, true) => MOUSEEVENTF_LEFTDOWN,
-                            (MouseBtn::Left, false) => MOUSEEVENTF_LEFTUP,
-                            (MouseBtn::Right, true) => MOUSEEVENTF_RIGHTDOWN,
-                            (MouseBtn::Right, false) => MOUSEEVENTF_RIGHTUP,
-                            (MouseBtn::Middle, true) => MOUSEEVENTF_MIDDLEDOWN,
-                            (MouseBtn::Middle, false) => MOUSEEVENTF_MIDDLEUP,
-                        };
+                        let mut c_pt = pt;
+                        let _ = ScreenToClient(hwnd, &mut c_pt);
+                        let lp = LPARAM(pack_client_lparam(c_pt.x, c_pt.y));
+
+                        // Sync both Win32 cursor and Roblox Raw Input / DirectInput cursor before clicking
+                        Self::move_mouse_to(pt.x, pt.y);
+                        let _ = PostMessageW(hwnd, WM_MOUSEMOVE, WPARAM(0), lp);
+                        std::thread::sleep(Duration::from_millis(25));
+
+                        let (flag, wm_msg, wparam) = mouse_button_win32_spec(*button, *down);
                         let mut input = [INPUT {
                             r#type: INPUT_MOUSE,
                             Anonymous: INPUT_0 {
@@ -325,6 +340,7 @@ impl InputAutomation for Win32InputService {
                             },
                         }];
                         let _ = SendInput(&mut input, std::mem::size_of::<INPUT>() as i32);
+                        let _ = PostMessageW(hwnd, wm_msg, WPARAM(wparam), lp);
                     }
                     MacroStep::MouseWheel { delta, nx, ny, .. } => {
                         let pt = to_screen(*nx, *ny);
@@ -447,6 +463,18 @@ pub fn pack_client_lparam(cx: i32, cy: i32) -> isize {
     (((cy as isize) & 0xFFFF) << 16) | ((cx as isize) & 0xFFFF)
 }
 
+/// Maps a macro mouse button event to its Win32 `SendInput` flag, `PostMessageW` message, and `WPARAM`.
+pub fn mouse_button_win32_spec(button: MouseBtn, down: bool) -> (MOUSE_EVENT_FLAGS, u32, usize) {
+    match (button, down) {
+        (MouseBtn::Left, true) => (MOUSEEVENTF_LEFTDOWN, WM_LBUTTONDOWN, 1),
+        (MouseBtn::Left, false) => (MOUSEEVENTF_LEFTUP, WM_LBUTTONUP, 0),
+        (MouseBtn::Right, true) => (MOUSEEVENTF_RIGHTDOWN, WM_RBUTTONDOWN, 2),
+        (MouseBtn::Right, false) => (MOUSEEVENTF_RIGHTUP, WM_RBUTTONUP, 0),
+        (MouseBtn::Middle, true) => (MOUSEEVENTF_MIDDLEDOWN, WM_MBUTTONDOWN, 16),
+        (MouseBtn::Middle, false) => (MOUSEEVENTF_MIDDLEUP, WM_MBUTTONUP, 0),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -454,5 +482,25 @@ mod tests {
     #[test]
     fn test_input_lparam_helper() {
         assert_eq!(pack_client_lparam(400, 300), (300isize << 16) | 400isize);
+    }
+
+    #[test]
+    fn test_mouse_button_win32_spec_maps_all_buttons() {
+        assert_eq!(
+            mouse_button_win32_spec(MouseBtn::Left, true),
+            (MOUSEEVENTF_LEFTDOWN, WM_LBUTTONDOWN, 1)
+        );
+        assert_eq!(
+            mouse_button_win32_spec(MouseBtn::Left, false),
+            (MOUSEEVENTF_LEFTUP, WM_LBUTTONUP, 0)
+        );
+        assert_eq!(
+            mouse_button_win32_spec(MouseBtn::Right, true),
+            (MOUSEEVENTF_RIGHTDOWN, WM_RBUTTONDOWN, 2)
+        );
+        assert_eq!(
+            mouse_button_win32_spec(MouseBtn::Middle, false),
+            (MOUSEEVENTF_MIDDLEUP, WM_MBUTTONUP, 0)
+        );
     }
 }
