@@ -248,6 +248,7 @@
       ignorePhrases: splitList('cfgIgnorePhrases'),
       antiAfkEnabled: document.getElementById('cfgAntiAfkEnabled').checked,
       antiAfkIntervalSeconds: (parseInt(document.getElementById('cfgAntiAfkMinutes').value, 10) || 10) * 60.0,
+      debugMode: document.getElementById('cfgDebugMode').checked,
       uiStrings: {
         ...prevUiStrings,
         appTitle
@@ -269,6 +270,7 @@
     document.getElementById('cfgIgnorePhrases').value = (cfg.ignorePhrases ?? []).join(', ');
     document.getElementById('cfgAntiAfkEnabled').checked = cfg.antiAfkEnabled ?? true;
     document.getElementById('cfgAntiAfkMinutes').value = Math.round((cfg.antiAfkIntervalSeconds ?? 600) / 60);
+    document.getElementById('cfgDebugMode').checked = cfg.debugMode ?? false;
 
     const appTitle = cfg.uiStrings?.appTitle || 'Roblox Automator';
     document.title = appTitle;

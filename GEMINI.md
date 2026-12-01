@@ -10,7 +10,7 @@ Roblox Automator is a high-performance native Windows automation and monitoring 
   - `VERSION`: Root plain-text file holding the semver string (e.g. `0.1.0`).
   - Synchronized into `Cargo.toml` (`version = "..."`), binary metadata, and release archives.
 - **Components**:
-  - `src/models/`: Versioned `Config` (schema v2 with `target_process_names`, `fallback_window_title`, `ui_strings`, `disconnect_keywords`, `reconnect_button_phrases`, `ignore_phrases`, `event_target_keywords`, and validation/migration), typed `UiCommand` / `UiEvent` IPC contracts, `InstanceState` / `EngineMetrics` / `BoundedLogQueue` state models, and `CapturedFrame` / `DetectedText` vision entities.
+  - `src/models/`: Versioned `Config` (schema v2 with `target_process_names`, `fallback_window_title`, `ui_strings`, `disconnect_keywords`, `reconnect_button_phrases`, `ignore_phrases`, `event_target_keywords`, `debug_mode`, and validation/migration), typed `UiCommand` / `UiEvent` IPC contracts, `InstanceState` / `EngineMetrics` / `BoundedLogQueue` state models, and `CapturedFrame` / `DetectedText` vision entities.
   - `src/window/`: `WindowDiscovery` trait and `Win32WindowService` for `RobloxPlayerBeta.exe` discovery and stable `InstanceId` tracking (keeping raw `HWND`s out of JS).
   - `src/capture/`: `ScreenCapture` trait and `Win32CaptureService` for silent `PrintWindow` / `BitBlt` capture, sampled frame-difference hashing, and quality-bounded JPEG thumbnail encoding.
   - `src/ocr/`: `OcrProvider` trait and `WindowsMediaOcrService` for timeout-guarded Windows Media OCR (`OcrEngine`) and super-sampled left sidebar recognition.

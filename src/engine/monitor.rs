@@ -443,20 +443,25 @@ impl EngineWorker {
                     if let Some(tracker) = self.trackers.get_mut(&win.instance_id) {
                         tracker.event_crop_base64 = None;
                     }
-                    let sb_texts: Vec<&str> =
-                        sidebar_items.iter().map(|i| i.text.as_str()).collect();
-                    let full_texts: Vec<&str> =
-                        detected_items.iter().map(|i| i.text.as_str()).collect();
-                    let hc_texts: Vec<&str> =
-                        hc_items.iter().map(|i| i.text.as_str()).collect();
-                    self.logs.push(
-                        LogLevel::Info,
-                        Some(win.instance_id),
+                    let msg = if self.config.debug_mode {
+                        let sb_texts: Vec<&str> =
+                            sidebar_items.iter().map(|i| i.text.as_str()).collect();
+                        let full_texts: Vec<&str> =
+                            detected_items.iter().map(|i| i.text.as_str()).collect();
+                        let hc_texts: Vec<&str> =
+                            hc_items.iter().map(|i| i.text.as_str()).collect();
                         format!(
                             "Event text not found on window #{} | sidebar={:?} | full={:?} | hc={:?}",
                             win_num, sb_texts, full_texts, hc_texts
-                        ),
-                    );
+                        )
+                    } else {
+                        format!(
+                            "Event text not found on window #{} (sidebar OCR saw {} lines)",
+                            win_num,
+                            sidebar_items.len()
+                        )
+                    };
+                    self.logs.push(LogLevel::Info, Some(win.instance_id), msg);
                 }
             }
 

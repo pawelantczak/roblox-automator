@@ -540,6 +540,53 @@ fn test_uniform_resize_only_runs_when_macro_enabled_with_steps_and_not_keep_aliv
 }
 
 #[test]
+fn test_debug_mode_controls_ocr_strings_in_event_not_found_log() {
+    let mut cfg = Config::default();
+    cfg.auto_teleport_to_event = true;
+    cfg.event_target_keywords = vec!["nonexistent event".to_string()];
+    cfg.debug_mode = false;
+
+    let sidebar_item = DetectedText {
+        text: "SampleSidebar".to_string(),
+        bounding_box: NormalizedRect::new(0.05, 0.50, 0.15, 0.55),
+        target_point: None,
+        whole_icon_box: None,
+        word_boxes: vec![],
+    };
+    let input_svc = Arc::new(MockInputSvc::new());
+    let ui_sink = Arc::new(MockUiSink {
+        events: Mutex::new(Vec::new()),
+    });
+    let (_tx, rx) = mpsc::sync_channel(4);
+    let mut worker = EngineWorker::new(
+        cfg,
+        Arc::new(MockWindowSvc {
+            windows: vec![mock_win(808)],
+        }),
+        Arc::new(MockCaptureSvc {
+            frame: CapturedFrame::new(4, 4, vec![255; 64]),
+        }),
+        Arc::new(MockOcrSvc::with_sidebar(vec![sidebar_item])),
+        input_svc,
+        ui_sink,
+        Arc::new(AtomicBool::new(true)),
+        Arc::new(AtomicBool::new(false)),
+        rx,
+    );
+
+    worker.run_monitoring_cycle(Instant::now());
+    let concise = worker.logs.snapshot().last().unwrap().message.clone();
+    assert!(concise.contains("sidebar OCR saw 1 lines"));
+    assert!(!concise.contains("SampleSidebar"));
+
+    worker.config.debug_mode = true;
+    worker.trackers.get_mut(&808).unwrap().last_frame_hash = None;
+    worker.run_monitoring_cycle(Instant::now());
+    let verbose = worker.logs.snapshot().last().unwrap().message.clone();
+    assert!(verbose.contains("sidebar=[\"SampleSidebar\"]"));
+}
+
+#[test]
 #[ignore = "Multi-stage live diagnostic test against open Roblox windows (run on interactive desktop)"]
 fn test_multistage_live_event_pipeline() {
     use crate::capture::Win32CaptureService;

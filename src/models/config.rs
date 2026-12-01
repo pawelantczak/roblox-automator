@@ -200,6 +200,8 @@ pub struct Config {
     #[serde(default = "default_uniform_height")]
     pub uniform_window_height: i32,
     #[serde(default)]
+    pub debug_mode: bool,
+    #[serde(default)]
     pub macro_steps: Vec<MacroStep>,
 }
 
@@ -245,6 +247,7 @@ impl Default for Config {
             uniform_window_size: true,
             uniform_window_width: 800,
             uniform_window_height: 600,
+            debug_mode: false,
             macro_steps: Vec::new(),
         }
     }
