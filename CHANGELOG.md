@@ -8,6 +8,10 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 
 ## [Unreleased]
 
+---
+
+## [0.7.3] - 2026-12-01
+
 ### Fixed
 - `Classifier` (`src/engine/classifier.rs`): added Latin diacritic/lookalike folding (`fold_ocr_char`, `normalize_alnum`, e.g. `ł` → `l`, `â` → `a`) and length-scaled fuzzy matching (`joined_keyword_matches`, allowing `(len / 4).clamp(2, 4)` edit distance) so low-resolution multi-word event OCR misreads like `"Squishy Tridlhg"`, `"âSquishy Tridłng"`, and `"Squłshy Tridin,"` reliably match.
 
@@ -152,6 +156,7 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 - `Classifier::find_event_target` & `IconTracer` (`src/engine/classifier.rs`, `src/engine/tracer.rs`, `src/ocr/mod.rs`):
   - Isolated matched keyword `word_boxes`, added bottom-up row-gap isolation in `IconTracer`, capped sidebar upscale at `2200px`, added luminance thresholding (`lum >= 180`) in `scan_left_sidebar_high_contrast`, and added fuzzy sliding-window matching (`edit_distance <= 2`).
 - Coordinate mapping in `src/engine/mod.rs` and `Win32CaptureService` (`src/capture/mod.rs`) for window-relative click dispatch and aspect-ratio preserved thumbnails.
+
 
 
 

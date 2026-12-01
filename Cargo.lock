@@ -1973,7 +1973,7 @@ dependencies = [
 
 [[package]]
 name = "roblox-automator"
-version = "0.7.2"
+version = "0.7.3"
 dependencies = [
  "anyhow",
  "base64",
