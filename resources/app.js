@@ -8,6 +8,7 @@
   let pendingLogs = [];
   let localScanRem = null;
   let localAfkRem = null;
+  let localMacroRem = null;
 
   setInterval(() => {
     if (!isRunning) return;
@@ -20,6 +21,12 @@
       localAfkRem -= 1;
       const afkEl = document.getElementById('ribbonAfkStatus');
       if (afkEl) afkEl.textContent = formatDuration(localAfkRem);
+    }
+    if (localMacroRem !== null && localMacroRem > 0) {
+      localMacroRem -= 1;
+      if (!macroRecordingState && !macroPlayingState && macroSummaryLabel) {
+        macroSummaryLabel.textContent = `Replay in ${localMacroRem}s`;
+      }
     }
   }, 1000);
 
@@ -248,6 +255,10 @@
       ignorePhrases: splitList('cfgIgnorePhrases'),
       antiAfkEnabled: document.getElementById('cfgAntiAfkEnabled').checked,
       antiAfkIntervalSeconds: (parseInt(document.getElementById('cfgAntiAfkMinutes').value, 10) || 10) * 60.0,
+      macroDelaySeconds: (() => {
+        const v = parseFloat(document.getElementById('cfgMacroDelaySeconds').value);
+        return Number.isNaN(v) ? 30.0 : v;
+      })(),
       debugMode: document.getElementById('cfgDebugMode').checked,
       uiStrings: {
         ...prevUiStrings,
@@ -270,6 +281,7 @@
     document.getElementById('cfgIgnorePhrases').value = (cfg.ignorePhrases ?? []).join(', ');
     document.getElementById('cfgAntiAfkEnabled').checked = cfg.antiAfkEnabled ?? true;
     document.getElementById('cfgAntiAfkMinutes').value = Math.round((cfg.antiAfkIntervalSeconds ?? 600) / 60);
+    document.getElementById('cfgMacroDelaySeconds').value = cfg.macroDelaySeconds ?? 30.0;
     document.getElementById('cfgDebugMode').checked = cfg.debugMode ?? false;
 
     const appTitle = cfg.uiStrings?.appTitle || 'Roblox Automator';
@@ -344,6 +356,7 @@
 
     const stepCount = data.macroStepCount ?? 0;
     const durSecs = ((data.macroDurationMs ?? 0) / 1000).toFixed(1);
+    localMacroRem = data.pendingMacroReplaySecs ?? null;
     if (macroRecordingState && data.macroCountdownSecs) {
       macroSummaryLabel.textContent = `Starting in ${data.macroCountdownSecs}...`;
       macroSummaryLabel.style.color = '#fbbf24';
@@ -353,6 +366,9 @@
     } else if (macroPlayingState) {
       macroSummaryLabel.textContent = 'Playing macro...';
       macroSummaryLabel.style.color = '#34d399';
+    } else if (localMacroRem !== null) {
+      macroSummaryLabel.textContent = `Replay in ${localMacroRem}s`;
+      macroSummaryLabel.style.color = '#fbbf24';
     } else if (stepCount > 0) {
       macroSummaryLabel.textContent = `${stepCount} steps · ${durSecs}s`;
       macroSummaryLabel.style.color = '#34d399';

@@ -189,10 +189,8 @@ pub struct Config {
     pub ui_strings: UiStringsConfig,
     #[serde(default)]
     pub macro_enabled: bool,
-    #[serde(default = "default_true")]
-    pub macro_replay_on_reconnect: bool,
-    #[serde(default = "default_true")]
-    pub macro_replay_on_event: bool,
+    #[serde(default = "default_macro_delay_seconds")]
+    pub macro_delay_seconds: f64,
     #[serde(default = "default_true")]
     pub uniform_window_size: bool,
     #[serde(default = "default_uniform_width")]
@@ -207,6 +205,10 @@ pub struct Config {
 
 fn default_true() -> bool {
     true
+}
+
+fn default_macro_delay_seconds() -> f64 {
+    30.0
 }
 
 fn default_uniform_width() -> i32 {
@@ -242,8 +244,7 @@ impl Default for Config {
             ignore_phrases: default_ignore_phrases(),
             ui_strings: UiStringsConfig::default(),
             macro_enabled: false,
-            macro_replay_on_reconnect: true,
-            macro_replay_on_event: true,
+            macro_delay_seconds: 30.0,
             uniform_window_size: true,
             uniform_window_width: 800,
             uniform_window_height: 600,
@@ -288,6 +289,12 @@ impl Config {
             || self.anti_afk_interval_seconds > 1140.0
         {
             return Err("Anti-AFK interval must be between 1 and 19 minutes.".to_string());
+        }
+        if !self.macro_delay_seconds.is_finite()
+            || self.macro_delay_seconds < 0.0
+            || self.macro_delay_seconds > 120.0
+        {
+            return Err("Macro replay delay must be between 0 and 120 seconds.".to_string());
         }
 
         if !(640..=3840).contains(&self.uniform_window_width) {

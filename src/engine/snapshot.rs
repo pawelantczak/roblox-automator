@@ -135,6 +135,21 @@ impl EngineWorker {
             None
         };
 
+        let pending_macro_replay_secs = if running {
+            self.trackers
+                .values()
+                .filter_map(|t| t.pending_macro_replay_at)
+                .map(|due| {
+                    due.saturating_duration_since(now)
+                        .as_secs_f64()
+                        .ceil()
+                        .max(1.0) as u32
+                })
+                .min()
+        } else {
+            None
+        };
+
         let mut total_restarts = 0u32;
 
         for id in &self.ordered_ids {
@@ -193,6 +208,7 @@ impl EngineWorker {
                 .macro_recorder
                 .as_ref()
                 .and_then(|r| r.countdown_secs()),
+            pending_macro_replay_secs,
             macro_step_count: self.config.macro_steps.len(),
             macro_duration_ms: crate::models::MacroStep::total_duration_ms(
                 &self.config.macro_steps,

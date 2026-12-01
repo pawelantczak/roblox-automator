@@ -251,7 +251,7 @@ fn test_worker_start_emits_snapshot_immediately_and_stop_halts() {
 fn test_worker_caches_ocr_on_unchanged_frame_and_respects_reconnect_cooldown() {
     let mut cfg = Config::default();
     cfg.macro_enabled = true;
-    cfg.macro_replay_on_reconnect = true;
+    cfg.macro_delay_seconds = 30.0;
     cfg.macro_steps = vec![MacroStep::Key {
         vk: 0x20,
         scan_code: 0x39,
@@ -303,7 +303,7 @@ fn test_worker_smart_click_event_cooldown_and_macro_replay() {
     cfg.auto_teleport_to_event = true;
     cfg.event_target_keywords = vec!["turkey hunt".to_string()];
     cfg.macro_enabled = true;
-    cfg.macro_replay_on_event = true;
+    cfg.macro_delay_seconds = 30.0;
     cfg.macro_steps = vec![MacroStep::Key {
         vk: 0x20,
         scan_code: 0x39,
@@ -339,11 +339,18 @@ fn test_worker_smart_click_event_cooldown_and_macro_replay() {
     let t0 = Instant::now();
     worker.run_monitoring_cycle(t0);
     assert_eq!(input_svc.clicks.lock().unwrap().len(), 1);
-    assert_eq!(input_svc.macro_plays.load(Ordering::SeqCst), 1);
+    assert_eq!(input_svc.macro_plays.load(Ordering::SeqCst), 0);
+    assert!(worker.trackers.get(&303).unwrap().pending_macro_replay_at.is_some());
 
-    // Immediate second cycle is blocked by event cooldown
-    worker.run_monitoring_cycle(t0 + Duration::from_secs(1));
+    // Immediate second cycle is blocked by pending macro & event cooldown
+    worker.run_monitoring_cycle(t0 + Duration::from_secs(10));
     assert_eq!(input_svc.clicks.lock().unwrap().len(), 1);
+    assert_eq!(input_svc.macro_plays.load(Ordering::SeqCst), 0);
+
+    // Once 30s delay elapses, the macro replays non-blockingly
+    worker.run_monitoring_cycle(t0 + Duration::from_secs(30));
+    assert_eq!(input_svc.macro_plays.load(Ordering::SeqCst), 1);
+    assert!(worker.trackers.get(&303).unwrap().pending_macro_replay_at.is_none());
 }
 
 #[test]
@@ -390,8 +397,7 @@ fn test_worker_keep_alive_only_skips_event_and_macro_but_allows_reconnect_and_af
     cfg.auto_teleport_to_event = true;
     cfg.event_target_keywords = vec!["turkey hunt".to_string()];
     cfg.macro_enabled = true;
-    cfg.macro_replay_on_reconnect = true;
-    cfg.macro_replay_on_event = true;
+    cfg.macro_delay_seconds = 30.0;
     cfg.macro_steps = vec![MacroStep::Key {
         vk: 0x20,
         scan_code: 0x39,

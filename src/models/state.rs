@@ -93,8 +93,7 @@ pub struct ConfigLogSnapshot {
     pub uniform_window_height: i32,
     pub debug_mode: bool,
     pub macro_enabled: bool,
-    pub macro_replay_on_reconnect: bool,
-    pub macro_replay_on_event: bool,
+    pub macro_delay_seconds: f64,
     pub macro_step_count: usize,
     pub macro_duration_ms: u64,
 }
@@ -123,8 +122,7 @@ impl From<&Config> for ConfigLogSnapshot {
             uniform_window_height: cfg.uniform_window_height,
             debug_mode: cfg.debug_mode,
             macro_enabled: cfg.macro_enabled,
-            macro_replay_on_reconnect: cfg.macro_replay_on_reconnect,
-            macro_replay_on_event: cfg.macro_replay_on_event,
+            macro_delay_seconds: cfg.macro_delay_seconds,
             macro_step_count: cfg.macro_steps.len(),
             macro_duration_ms: MacroStep::total_duration_ms(&cfg.macro_steps),
         }
@@ -199,6 +197,7 @@ pub struct UIStateSnapshot {
     pub macro_recording: bool,
     pub macro_playing: bool,
     pub macro_countdown_secs: Option<u8>,
+    pub pending_macro_replay_secs: Option<u32>,
     pub macro_step_count: usize,
     pub macro_duration_ms: u64,
     pub logs: Vec<LogEntry>,

@@ -219,17 +219,22 @@ impl EngineWorker {
 
                         match self.input_svc.click_at(win.hwnd, screen_x, screen_y) {
                             Ok(()) => {
+                                let smart_click_active = self.config.auto_teleport_to_event
+                                    && !self.config.event_target_keywords.is_empty();
                                 if let Some(tracker) = self.trackers.get_mut(&win.instance_id) {
                                     tracker.restarts += 1;
                                     tracker.start_reconnect_cooldown(Instant::now(), cooldown);
                                     tracker.cached_ocr = None;
                                     if !tracker.keep_alive_only
+                                        && !smart_click_active
                                         && self.config.macro_enabled
-                                        && self.config.macro_replay_on_reconnect
                                         && !self.config.macro_steps.is_empty()
                                     {
-                                        tracker.pending_macro_replay_at =
-                                            Some(Instant::now() + Duration::from_secs(4));
+                                        tracker.pending_macro_replay_at = Some(
+                                            now + Duration::from_secs_f64(
+                                                self.config.macro_delay_seconds,
+                                            ),
+                                        );
                                     }
                                 }
                             }
@@ -265,44 +270,54 @@ impl EngineWorker {
             }
 
             // 2. Healthy state & optional post-reconnect macro / event navigation
-            let (keep_alive_only, run_reconnect_macro) =
+            let smart_click_active = self.config.auto_teleport_to_event
+                && !self.config.event_target_keywords.is_empty();
+            let (keep_alive_only, run_pending_macro, pending_macro_secs) =
                 if let Some(tracker) = self.trackers.get_mut(&win.instance_id) {
                     tracker.reconnect_crop_base64 = None;
-                    let due_macro = if tracker.keep_alive_only {
+                    let (due_macro, rem_secs) = if tracker.keep_alive_only {
                         tracker.pending_macro_replay_at = None;
-                        false
+                        (false, None)
                     } else if let Some(due) = tracker.pending_macro_replay_at {
-                        if Instant::now() >= due {
+                        if now >= due {
                             tracker.pending_macro_replay_at = None;
-                            true
+                            (true, None)
                         } else {
-                            false
+                            let rem = due
+                                .saturating_duration_since(now)
+                                .as_secs_f64()
+                                .ceil()
+                                .max(1.0) as u32;
+                            (false, Some(rem))
                         }
                     } else {
-                        false
+                        (false, None)
                     };
-                    (tracker.keep_alive_only, due_macro)
+                    (tracker.keep_alive_only, due_macro, rem_secs)
                 } else {
-                    (false, false)
+                    (false, false, None)
                 };
 
             if !keep_alive_only
-                && run_reconnect_macro
+                && run_pending_macro
                 && self.config.macro_enabled
-                && self.config.macro_replay_on_reconnect
                 && !self.config.macro_steps.is_empty()
             {
-                self.replay_macro_for_window(&win, win_num, "reconnect");
+                let trigger = if smart_click_active {
+                    "event"
+                } else {
+                    "reconnect"
+                };
+                self.replay_macro_for_window(&win, win_num, trigger);
             }
             let mut event_status = if keep_alive_only {
                 "Keep-Alive".to_string()
+            } else if let Some(rem) = pending_macro_secs {
+                format!("Macro in {}s", rem)
             } else {
                 self.config.ui_strings.status_healthy.clone()
             };
-            if !keep_alive_only
-                && self.config.auto_teleport_to_event
-                && !self.config.event_target_keywords.is_empty()
-            {
+            if !keep_alive_only && smart_click_active && pending_macro_secs.is_none() {
                 if let Some(tracker) = self.trackers.get_mut(&win.instance_id) {
                     tracker.transition_to(InstanceState::Navigating, None, now);
                 }
@@ -417,13 +432,16 @@ impl EngineWorker {
                                 if let Some(tracker) = self.trackers.get_mut(&win.instance_id) {
                                     tracker.start_event_cooldown(Instant::now(), cooldown);
                                     tracker.cached_ocr = None;
-                                }
-                                if self.config.macro_enabled
-                                    && self.config.macro_replay_on_event
-                                    && !self.config.macro_steps.is_empty()
-                                {
-                                    std::thread::sleep(Duration::from_millis(1500));
-                                    self.replay_macro_for_window(&win, win_num, "event");
+                                    if self.config.macro_enabled
+                                        && !self.config.macro_steps.is_empty()
+                                    {
+                                        tracker.pending_macro_replay_at = Some(
+                                            now + Duration::from_secs_f64(
+                                                self.config.macro_delay_seconds,
+                                            ),
+                                        );
+                                        self.ui_dirty = true;
+                                    }
                                 }
                             }
                             Err(reason) => {
