@@ -1,8 +1,8 @@
 /// Fraction of window width scanned for left-sidebar event icons.
-pub const SIDEBAR_OCR_WIDTH_RATIO: f32 = 0.35;
+pub const SIDEBAR_OCR_WIDTH_RATIO: f32 = 0.22;
 
 /// Maximum normalized X coordinate considered part of the left sidebar.
-pub const EVENT_MAX_NORMALIZED_X: f32 = 0.40;
+pub const EVENT_MAX_NORMALIZED_X: f32 = 0.24;
 
 /// Normalized center-modal region used for upscaled reconnect button fallback OCR.
 pub const MODAL_OCR_REGION: (f32, f32, f32, f32) = (0.15, 0.15, 0.85, 0.90);

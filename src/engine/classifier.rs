@@ -240,21 +240,31 @@ impl Classifier {
         let kw_chars: Vec<char> = joined_kw.chars().collect();
         let hay_chars: Vec<char> = haystack.chars().collect();
         let win_len = kw_chars.len();
-        let max_dist = (win_len / 3).clamp(2, 4);
-        if win_len < 6 || hay_chars.len() + max_dist < win_len {
+        if win_len < 6 {
             return false;
         }
-        if hay_chars.len() <= win_len {
-            return Self::edit_distance(haystack, joined_kw) <= max_dist;
+        let base_dist = (win_len / 4).clamp(2, 3);
+        let max_dist = if win_len >= 12 { 4 } else { base_dist };
+        if hay_chars.len() + base_dist < win_len {
+            return false;
         }
-        let min_win = win_len.saturating_sub(max_dist).max(1);
-        let max_win = (win_len + max_dist).min(hay_chars.len());
-        (min_win..=max_win).any(|wlen| {
-            hay_chars.windows(wlen).any(|w| {
-                let s: String = w.iter().collect();
-                Self::edit_distance(&s, joined_kw) <= max_dist
-            })
-        })
+        let matches_window = |w: &[char]| -> bool {
+            let s: String = w.iter().collect();
+            let dist = Self::edit_distance(&s, joined_kw);
+            if dist <= base_dist {
+                return true;
+            }
+            // Allow 4 edits only on long (>=12) near-full-length candidates preserving word end
+            dist <= max_dist
+                && w.len() + 1 >= win_len
+                && w.last() == kw_chars.last()
+        };
+        if hay_chars.len() <= win_len {
+            return matches_window(&hay_chars);
+        }
+        let min_win = win_len.saturating_sub(base_dist).max(1);
+        let max_win = (win_len + base_dist).min(hay_chars.len());
+        (min_win..=max_win).any(|wlen| hay_chars.windows(wlen).any(matches_window))
     }
 
     /// Fuzzy word matcher accounting for stylized font OCR misreadings (e.g. Turkcy, Hung)
@@ -285,14 +295,19 @@ impl Classifier {
         }
     }
 
-    /// Identifies event icons on the left UI panel (min_x < max_x)
+    /// Identifies event icons on the left UI panel (min_x < max_x, excluding top modal headers & bottom hotbar)
     pub fn find_event_target(
         items: &[DetectedText],
         keywords: &[String],
         max_normalized_x: f32,
     ) -> Option<DetectedText> {
-        let candidate_items: Vec<&DetectedText> =
-            items.iter().filter(|i| i.bounding_box.min_x < max_normalized_x).collect();
+        let candidate_items: Vec<&DetectedText> = items
+            .iter()
+            .filter(|i| {
+                let my = i.bounding_box.mid_y();
+                i.bounding_box.min_x < max_normalized_x && (0.22..=0.85).contains(&my)
+            })
+            .collect();
 
         if candidate_items.is_empty() {
             return None;
@@ -362,8 +377,13 @@ impl Classifier {
                     .filter(|tok| cluster_words.iter().any(|w| Self::word_matches(w, tok)))
                     .count();
 
-                // Also match concatenated alphanumeric text (exact or fuzzy sliding window)
-                let joined_cluster = Self::normalize_alnum(&cluster_words.join(""));
+                // Also match concatenated alphabetic text (ignoring counters like 2.51k / 22,519)
+                let alpha_words: Vec<&str> = cluster_words
+                    .iter()
+                    .map(|s| s.as_str())
+                    .filter(|w| !w.chars().any(|c| c.is_ascii_digit()))
+                    .collect();
+                let joined_cluster = Self::normalize_alnum(&alpha_words.join(""));
                 let joined_kw = Self::normalize_alnum(&tokens.join(""));
                 let joined_match = Self::joined_keyword_matches(&joined_cluster, &joined_kw);
 

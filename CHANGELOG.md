@@ -8,6 +8,10 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 
 ## [Unreleased]
 
+### Fixed
+- `src/engine/constants.rs` (`SIDEBAR_OCR_WIDTH_RATIO`, `EVENT_MAX_NORMALIZED_X`): tightened left-sidebar event scanning from `0.35` / `0.40` to `0.22` / `0.24` so center-screen hover tooltips and item popups (e.g. `"Reward from Squishy Trading quests!"`) are excluded.
+- `Classifier::find_event_target` & `joined_keyword_matches` (`src/engine/classifier.rs`): restricted sidebar event candidates to `0.22..=0.85` normalized Y (ignoring top-edge modal titles like `"Squishy Trading Pass!"` and bottom hotbars), stripped numeric tokens before joined fuzzy matching, and required 4-edit matches on `>=12`-char keywords to preserve length (`>= win_len - 1`) and ending character so `"Squishy Trac 2.52k/ 2.8k"` no longer false-positives as `"squishy trading"`.
+
 ---
 
 ## [0.8.0] - 2026-12-01

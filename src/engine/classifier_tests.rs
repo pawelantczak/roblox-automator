@@ -76,18 +76,27 @@ fn test_find_reconnect_button_ignores_ignored() {
     assert!(found.is_none());
 }
 
+fn make_sidebar_item(text: &str) -> DetectedText {
+    let mut item = make_item(text);
+    item.bounding_box = NormalizedRect::new(0.05, 0.50, 0.15, 0.55);
+    for wb in &mut item.word_boxes {
+        wb.bounding_box = item.bounding_box.clone();
+    }
+    item
+}
+
 #[test]
 fn test_find_event_target_handles_merged_and_fuzzy_words() {
-    let items = vec![make_item("TurkeyHunt")];
+    let items = vec![make_sidebar_item("TurkeyHunt")];
     let keywords = vec!["turkey hunt".to_string()];
     let found = Classifier::find_event_target(&items, &keywords, 0.40);
     assert!(found.is_some());
     assert_eq!(found.unwrap().text, "TurkeyHunt");
 
-    let apostrophe = vec![make_item("Turkey'Hunt 22,519")];
+    let apostrophe = vec![make_sidebar_item("Turkey'Hunt 22,519")];
     assert!(Classifier::find_event_target(&apostrophe, &keywords, 0.40).is_some());
 
-    let typo_merged = vec![make_item("TurkoyHunt 22,519")];
+    let typo_merged = vec![make_sidebar_item("TurkoyHunt 22,519")];
     assert!(Classifier::find_event_target(&typo_merged, &keywords, 0.40).is_some());
 
     // Low-resolution OCR misreads with Latin diacritics, dropped characters, and 3-4 char drift on long multi-word names
@@ -100,13 +109,24 @@ fn test_find_event_target_handles_merged_and_fuzzy_words() {
         "Squishy Trölög",
         "Squishy TrölÄg",
     ] {
-        let items = vec![make_item(ocr_variant)];
+        let items = vec![make_sidebar_item(ocr_variant)];
         assert!(
             Classifier::find_event_target(&items, &squishy_kw, 0.40).is_some(),
             "expected '{}' to match 'squishy trading'",
             ocr_variant
         );
     }
+
+    // Top-header modal text & truncated "Squishy Trac 2.52k/ 2.8k" must NOT false-positive
+    let top_banner = make_item("Squishy Trading Pass!");
+    assert!(Classifier::find_event_target(&[top_banner], &squishy_kw, 0.40).is_none());
+    let quest_bar = make_sidebar_item("Squishy Trac 2.52k/ 2.8k");
+    assert!(Classifier::find_event_target(&[quest_bar], &squishy_kw, 0.40).is_none());
+
+    // Center-screen hover tooltip (x >= EVENT_MAX_NORMALIZED_X = 0.24) must NOT match
+    let mut tooltip = make_sidebar_item("Reward from Squishy Trading quests!");
+    tooltip.bounding_box = NormalizedRect::new(0.26, 0.45, 0.42, 0.55);
+    assert!(Classifier::find_event_target(&[tooltip], &squishy_kw, 0.24).is_none());
 }
 
 #[test]
