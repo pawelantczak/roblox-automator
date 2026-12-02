@@ -8,6 +8,10 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 
 ## [Unreleased]
 
+---
+
+## [0.8.1] - 2026-12-02
+
 ### Fixed
 - `src/engine/constants.rs` (`SIDEBAR_OCR_WIDTH_RATIO`, `EVENT_MAX_NORMALIZED_X`): tightened left-sidebar event scanning from `0.35` / `0.40` to `0.22` / `0.24` so center-screen hover tooltips and item popups (e.g. `"Reward from Squishy Trading quests!"`) are excluded.
 - `Classifier::find_event_target` & `joined_keyword_matches` (`src/engine/classifier.rs`): restricted sidebar event candidates to `0.22..=0.85` normalized Y (ignoring top-edge modal titles like `"Squishy Trading Pass!"` and bottom hotbars), stripped numeric tokens before joined fuzzy matching, and required 4-edit matches on `>=12`-char keywords to preserve length (`>= win_len - 1`) and ending character so `"Squishy Trac 2.52k/ 2.8k"` no longer false-positives as `"squishy trading"`.
@@ -204,6 +208,7 @@ End-user release announcements are maintained in [RELEASE_NOTES.md](RELEASE_NOTE
 - `Classifier::find_event_target` & `IconTracer` (`src/engine/classifier.rs`, `src/engine/tracer.rs`, `src/ocr/mod.rs`):
   - Isolated matched keyword `word_boxes`, added bottom-up row-gap isolation in `IconTracer`, capped sidebar upscale at `2200px`, added luminance thresholding (`lum >= 180`) in `scan_left_sidebar_high_contrast`, and added fuzzy sliding-window matching (`edit_distance <= 2`).
 - Coordinate mapping in `src/engine/mod.rs` and `Win32CaptureService` (`src/capture/mod.rs`) for window-relative click dispatch and aspect-ratio preserved thumbnails.
+
 
 
 
